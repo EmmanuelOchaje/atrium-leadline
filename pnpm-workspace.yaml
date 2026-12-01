@@ -2,6 +2,7 @@ packages:
   - 'packages/**'
   - 'apps/**'
   - 'bots'
+  - 'analysis'
 allowBuilds:
   bufferutil: true
   esbuild: true

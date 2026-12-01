@@ -4,6 +4,7 @@ cache/
 artifacts/
 broadcast/
 contracts/script/addresses.local.json
+contracts/script/addresses.testnet.local.json
 *.sol.js
 *.sol.ts
 
