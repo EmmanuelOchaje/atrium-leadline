@@ -151,10 +151,52 @@ Mariners, Proving Ground (reads real `EpochClosed`/`HandedOver` events; `SeedLea
 gives it history), Replay (re-scores closed epochs with a different band from the charter's
 own event history), the charter composer, and all three CLI bots.
 
-**Not built:** a testnet deployment (needs a funded Unichain Sepolia key this environment
-doesn't have), the real-pool depth-analysis script (`analysis/launchpad-depth.ts` — needs
-archive-RPC access), a demo video, outreach replies, and the coverage number above. None of
+**Not built:** a demo video, outreach replies, and the coverage number above. None of
 these are faked in this README; they're just not here yet.
+
+## Testnet deployment (Unichain Sepolia)
+
+Deployed and verified on Unichain Sepolia (chain 1301) on 1 Dec 2026:
+
+| Contract | Address |
+|---|---|
+| LeadlineHook | [`0x803969DD2c46e560b0e3dE36DaCBa1A53aa14060`](https://unichain-sepolia.blockscout.com/address/0x803969dd2c46e560b0e3de36dacba1a53aa14060) (source-verified) |
+| PoolManager | `0x00B036B58a818B1BC34d502D3fE730Db729e62AC` (Uniswap's own, not deployed by us) |
+| PoolSwapTest | `0x10d80b303f48aa2A97d28639949476E27145496e` |
+| PoolModifyLiquidityTest | `0xE8A9d02C3Bd7aE83a93f233D19f136D2BB71d092` |
+| TIDE (token0) | `0xD84d2bEd5ef18958F035A2FaBE2f523e2b5cE1B1` |
+| USDC (mock, token1) | `0xf5De18F19723488F0036AEd46190ee8E74286682` |
+
+Charter #1 is live on this deployment: created, steered, swapped against, and settled as
+real transactions on Unichain Sepolia, not just on anvil — `steer`
+([tx](https://unichain-sepolia.blockscout.com/tx/0xb8c08efeab9a7815b395fb8d488db95982ad93d569fe18ff6ac88d41f435cc93)),
+a swap
+([tx](https://unichain-sepolia.blockscout.com/tx/0x2af61a71e4985fb8448424914901279d62fe4b36c52b48f2ec0ecf5f9bdc81ed)),
+and `settle`
+([tx](https://unichain-sepolia.blockscout.com/tx/0xe8bc613b2127a7e7ab729dae79ccd3518924617ac7ee65f6340cd205679a89f8)).
+Deploy it yourself with `contracts/script/DeployTestnet.s.sol` (needs funded
+`TESTNET_PRIVATE_KEY`/`MM_PRIVATE_KEY`/`UNDERSTUDY_PRIVATE_KEY`/`SWAPPER_PRIVATE_KEY` in
+`contracts/.env` — Unichain Sepolia ETH is free from the faucets linked in
+[developers.uniswap.org/docs/unichain/tools/faucets](https://developers.uniswap.org/docs/unichain/tools/faucets)).
+
+## Real-pool evidence
+
+`analysis/launchpad-depth.ts` scans Uniswap v4 `Initialize` events on Base mainnet (chain
+8453 — where v4 hook activity, including launchpad graduations, is busiest today) for pools
+running a hook, then reads each one's current price and active liquidity through the
+official StateView contract.
+
+This is a **current snapshot**, not the 30-day hourly sweep BUILD.md describes as the
+ideal — that needs archive-RPC access this environment doesn't have. Depth is approximated
+the same way BUILD.md specifies: assuming liquidity is roughly constant across a ±2% band,
+which undercounts concentrated ranges and overcounts sparse, wide ones. Run it with
+`pnpm -C analysis exec tsx launchpad-depth.ts --blocks 80000 --pools 50 --rpc-url
+https://base-rpc.publicnode.com` (the default `base.org` RPC rate-limits aggressively).
+
+One real run, sampling 50 recently-initialized hooked pools over roughly the prior day of
+Base blocks: **17 of 50 (34%) had zero in-range liquidity at the current price** — no depth
+at all near where the token actually trades, on pools that were initialized with a hook
+(i.e. ostensibly "managed") in the last day. Raw output in `analysis/output/snapshot.json`.
 
 ## Known limitations
 
