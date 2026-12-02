@@ -113,7 +113,8 @@ The web app defaults to demo mode on chain 31337: a role switcher in the header 
 between Issuer / Market maker / Understudy / Swapper / Anyone, using anvil's well-known
 accounts, with no wallet pop-ups. Press **D** for the demo drawer (swap flows, the
 market-maker autopilot — the "kill the bot" switch — and fast-forward to an epoch
-boundary).
+boundary), **S** for stage mode (bigger type, header hidden — for projectors and
+recording) and **?** for the keyboard map. Running the full demo: [DEMO.md](./DEMO.md).
 
 CLI bots, for the same local chain or a testnet:
 
@@ -126,14 +127,20 @@ pnpm bots:attacks --attack custody              # or steer-far|donate|wash|callb
 ## Tests
 
 ```bash
-cd contracts && forge fmt && forge test
+cd contracts && forge fmt && forge test   # Solidity: 48 tests, ~20 s
+pnpm sdk:test                             # TypeScript SDK: 10 tests
 ```
 
-47 tests: unit tests per function, a fuzzed property suite for `DepthMath`, the red-team
+48 Solidity tests: unit tests per function, a fuzzed property suite for `DepthMath`, the red-team
 suite in `test/attacks/RedTeam.t.sol`, and an invariant campaign
 (`test/invariant/Invariants.t.sol`) running 256 runs × 500 random
 swap/warp/steer/ping/poke/handover/settle/claim/recall/attacker-action calls — 128,000
 calls, 0 reverts expected, checked against I1/I6/I8/I10 after every one.
+
+The SDK's TypeScript `DepthMath` mirror (used by Replay to re-score history) is checked
+against Solidity on 1,000 random cases: `test/unit/DepthVectors.t.sol` writes the vectors
+on every `forge test`, and `packages/sdk/test/depth.test.ts` must match every one exactly,
+both sides of the price.
 
 **Coverage:** `forge coverage` doesn't currently run under this project's `via_ir = true`
 build (`Stack too deep`, even with `--ir-minimum`); a real percentage for this README needs
@@ -146,7 +153,7 @@ This README describes the actual state of the repo, not the target state in BUIL
 
 **Built:** the full core loop (create/steer/ping/poke/handover/settle/claim/recall),
 liveness and fallback, the invariant-fuzz handler, the red-team suite, the web Console with
-a live Sounder chart, demo mode (role switcher, drawer, autopilot), live Notices to
+a live Sounder chart, demo mode (role switcher, drawer, autopilot, stage mode), live Notices to
 Mariners, Proving Ground (reads real `EpochClosed`/`HandedOver` events; `SeedLeague.s.sol`
 gives it history), Replay (re-scores closed epochs with a different band from the charter's
 own event history), the charter composer, and all three CLI bots.
