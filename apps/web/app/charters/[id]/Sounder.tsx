@@ -51,14 +51,23 @@ export function Sounder({
 
   const bandLo = tick - bandTicks;
   const bandHi = tick + bandTicks;
-  const lo = Math.min(tickLower, bandLo);
-  const hi = Math.max(tickUpper, bandHi);
-  const span = hi - lo || 1;
-  const x = (t: number) => AXIS_L + ((t - lo) / span) * (AXIS_R - AXIS_L);
+  // The view centres on the current price (BUILD.md §11.4), wide enough to show the band
+  // with room either side. A wide position range (e.g. after a poke to fallback) is clipped
+  // to the view instead of stretching the axis until the band is a few pixels wide.
+  const half = Math.max(bandTicks * 3, 600);
+  const lo = tick - half;
+  const hi = tick + half;
+  const span = hi - lo;
+  const x = (t: number) => AXIS_L + ((Math.min(Math.max(t, lo), hi) - lo) / span) * (AXIS_R - AXIS_L);
 
   const xp = x(tick);
   const bandL = x(bandLo);
   const bandR = x(bandHi);
+  // Range edges inside the view; the fills only cover where the position actually is.
+  const rangeL = x(tickLower);
+  const rangeR = x(tickUpper);
+  const lowerOff = tickLower < lo;
+  const upperOff = tickUpper > hi;
   const inBand = tick >= tickLower - bandTicks && tick <= tickUpper + bandTicks;
 
   const belowPct = target > 0n ? Math.min(Number(below) / Number(target), 1) : 0;
@@ -89,15 +98,14 @@ export function Sounder({
       {/* depth fill, scaled to how close each side is to target. Both sides
           spring to each new reading and rise from the seabed on first load. */}
       <motion.rect
-        x={AXIS_L}
-        initial={{ attrY: BOTTOM, height: 0, width: Math.max(xp - AXIS_L, 0) }}
-        animate={{ attrY: BOTTOM - (BOTTOM - TOP) * belowPct, height: (BOTTOM - TOP) * belowPct, width: Math.max(xp - AXIS_L, 0) }}
+        initial={{ attrX: Math.min(rangeL, xp), attrY: BOTTOM, height: 0, width: Math.max(xp - rangeL, 0) }}
+        animate={{ attrX: Math.min(rangeL, xp), attrY: BOTTOM - (BOTTOM - TOP) * belowPct, height: (BOTTOM - TOP) * belowPct, width: Math.max(xp - rangeL, 0) }}
         transition={LEAD_SPRING}
         fill="url(#ll-below)"
       />
       <motion.rect
-        initial={{ attrX: xp, attrY: BOTTOM, height: 0, width: Math.max(AXIS_R - xp, 0) }}
-        animate={{ attrX: xp, attrY: BOTTOM - (BOTTOM - TOP) * abovePct, height: (BOTTOM - TOP) * abovePct, width: Math.max(AXIS_R - xp, 0) }}
+        initial={{ attrX: xp, attrY: BOTTOM, height: 0, width: Math.max(rangeR - xp, 0) }}
+        animate={{ attrX: xp, attrY: BOTTOM - (BOTTOM - TOP) * abovePct, height: (BOTTOM - TOP) * abovePct, width: Math.max(rangeR - xp, 0) }}
         transition={LEAD_SPRING}
         fill="url(#ll-above)"
       />
@@ -105,45 +113,80 @@ export function Sounder({
       <line x1={AXIS_L} y1={BOTTOM} x2={AXIS_R} y2={BOTTOM} stroke="#FFFFFF" strokeWidth={1.5} strokeOpacity={0.85} />
       <line x1={AXIS_L} y1={TOP} x2={AXIS_R} y2={TOP} stroke="#CEFFEA" strokeWidth={1.25} strokeOpacity={0.8} />
 
-      {/* band boundaries: they follow the price, so they glide with it */}
-      <motion.g initial={false} animate={{ x: bandL }} transition={LEAD_SPRING}>
-        <line x1={0} y1={52} x2={0} y2={308} stroke="#FFFFFF" strokeWidth={1.25} strokeDasharray="6 6" strokeOpacity={0.85} />
-        <text x={0} y={46} fill="#FFFFFF" fontSize={13} fontFamily="Inter, sans-serif" textAnchor="middle">
-          band lo
-        </text>
-      </motion.g>
-      <motion.g initial={false} animate={{ x: bandR }} transition={LEAD_SPRING}>
-        <line x1={0} y1={52} x2={0} y2={308} stroke="#FFFFFF" strokeWidth={1.25} strokeDasharray="6 6" strokeOpacity={0.85} />
-        <text x={0} y={46} fill="#FFFFFF" fontSize={13} fontFamily="Inter, sans-serif" textAnchor="middle">
-          band hi
-        </text>
-      </motion.g>
+      {/* band boundaries: they follow the price, so they glide with it. Attributes are
+          animated directly (not a <g> transform) so positions never depend on a measure pass. */}
+      {[{ x: bandL, label: "band lo" }, { x: bandR, label: "band hi" }].map((b) => (
+        <g key={b.label}>
+          <motion.line
+            initial={false}
+            animate={{ x1: b.x, x2: b.x }}
+            transition={LEAD_SPRING}
+            y1={52}
+            y2={308}
+            stroke="#FFFFFF"
+            strokeWidth={1.25}
+            strokeDasharray="6 6"
+            strokeOpacity={0.85}
+          />
+          <motion.text
+            initial={false}
+            animate={{ attrX: b.x }}
+            transition={LEAD_SPRING}
+            y={46}
+            fill="#FFFFFF"
+            fontSize={13}
+            fontFamily="Inter, sans-serif"
+            textAnchor="middle"
+          >
+            {b.label}
+          </motion.text>
+        </g>
+      ))}
 
       {/* position range: moves when the market maker steers or a poke widens it */}
-      <motion.text initial={false} animate={{ attrX: x(tickLower) }} transition={LEAD_SPRING} y={90} fill="#CEFFEA" fontSize={12} fontFamily="Inter, sans-serif">
-        range lo
+      <motion.text initial={false} animate={{ attrX: rangeL }} transition={LEAD_SPRING} y={90} fill="#CEFFEA" fontSize={12} fontFamily="Inter, sans-serif">
+        {lowerOff ? "← range lo" : "range lo"}
       </motion.text>
-      <motion.text initial={false} animate={{ attrX: x(tickUpper) }} transition={LEAD_SPRING} y={90} fill="#DED6FF" fontSize={12} fontFamily="Inter, sans-serif" textAnchor="end">
-        range hi
+      <motion.text initial={false} animate={{ attrX: rangeR }} transition={LEAD_SPRING} y={90} fill="#DED6FF" fontSize={12} fontFamily="Inter, sans-serif" textAnchor="end">
+        {upperOff ? "range hi →" : "range hi"}
       </motion.text>
 
       {/* current price: the lead line. The one orchestrated moment (§11.2):
           on every DepthUpdated it springs to the new price. */}
-      <motion.g initial={false} animate={{ x: xp }} transition={LEAD_SPRING}>
-        <circle cx={0} cy={BOTTOM + 4} r={70} fill="none" stroke={inBand ? "#C6F36B" : "#FF9B9B"} className="ll-ping" strokeWidth={1.5} />
-        <line
-          x1={0}
-          y1={44}
-          x2={0}
-          y2={BOTTOM}
-          stroke={inBand ? "#C6F36B" : "#FF9B9B"}
-          strokeWidth={2}
-          style={{ filter: `drop-shadow(0 0 6px ${inBand ? "rgba(198,243,107,1)" : "rgba(255,155,155,1)"})`, transition: "stroke 0.3s" }}
-        />
-        <text x={0} y={352} fill="#FFFFFF" fontSize={14} fontWeight={600} fontFamily="Inter, sans-serif" textAnchor="middle">
-          {priceText ?? `Price ≈ ${priceLabel}`}
-        </text>
-      </motion.g>
+      <motion.circle
+        initial={false}
+        animate={{ cx: xp }}
+        transition={LEAD_SPRING}
+        cy={BOTTOM + 4}
+        r={70}
+        fill="none"
+        stroke={inBand ? "#C6F36B" : "#FF9B9B"}
+        className="ll-ping"
+        strokeWidth={1.5}
+      />
+      <motion.line
+        initial={false}
+        animate={{ x1: xp, x2: xp }}
+        transition={LEAD_SPRING}
+        y1={44}
+        y2={BOTTOM}
+        stroke={inBand ? "#C6F36B" : "#FF9B9B"}
+        strokeWidth={2}
+        style={{ filter: `drop-shadow(0 0 6px ${inBand ? "rgba(198,243,107,1)" : "rgba(255,155,155,1)"})`, transition: "stroke 0.3s" }}
+      />
+      <motion.text
+        initial={false}
+        animate={{ attrX: xp }}
+        transition={LEAD_SPRING}
+        y={352}
+        fill="#FFFFFF"
+        fontSize={14}
+        fontWeight={600}
+        fontFamily="Inter, sans-serif"
+        textAnchor="middle"
+      >
+        {priceText ?? `Price ≈ ${priceLabel}`}
+      </motion.text>
     </svg>
   );
 }
