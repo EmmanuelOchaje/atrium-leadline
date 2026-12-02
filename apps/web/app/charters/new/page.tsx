@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAccount, useConnect } from "wagmi";
 import { pctToTicks, alignDown, alignUp } from "@leadline/sdk";
 import { useCreateCharter } from "../../../lib/useCreateCharter";
+import { CHAIN_ID } from "../../../lib/chain";
 
 const TICK_SPACING = 60;
 
@@ -13,7 +14,7 @@ export default function NewCharterPage() {
   const router = useRouter();
   const { isConnected } = useAccount();
   const { connect, connectors } = useConnect();
-  const { create, step, charterId, error } = useCreateCharter(31337);
+  const { create, step, charterId, error } = useCreateCharter(CHAIN_ID);
 
   const [formData, setFormData] = useState({
     poolId: "TIDE/USDC",

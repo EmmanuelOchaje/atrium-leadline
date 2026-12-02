@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { usePublicClient, useReadContracts, useWriteContract } from "wagmi";
 import { parseUnits } from "viem";
-import { leadlineHookAbi, erc20Abi, addresses } from "@leadline/sdk";
+import { leadlineHookAbi, erc20Abi } from "@leadline/sdk";
+import { addresses, type AppChainId } from "./chain";
 
 export type CreateCharterInput = {
   tideAmountHuman: string;
@@ -28,7 +29,7 @@ export type CreateCharterInput = {
  * then approves both tokens (inventory + the full retainer escrow) and calls
  * createCharter, in order.
  */
-export function useCreateCharter(chainId: 31337) {
+export function useCreateCharter(chainId: AppChainId) {
   const hook = addresses[chainId]?.hook as `0x${string}` | undefined;
   const token0 = addresses[chainId]?.token0 as `0x${string}` | undefined;
   const token1 = addresses[chainId]?.token1 as `0x${string}` | undefined;

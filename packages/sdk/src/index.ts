@@ -13,3 +13,4 @@ export * from "./strategy";
 export * from "./flows";
 export * from "./demoAccounts";
 export { addresses } from "./addresses";
+export { testnetAddresses } from "./testnetAddresses";

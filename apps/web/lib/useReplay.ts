@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePublicClient } from "wagmi";
-import { leadlineHookAbi, addresses, depthInBand, scoreEpoch } from "@leadline/sdk";
+import { leadlineHookAbi, depthInBand, scoreEpoch } from "@leadline/sdk";
+import { addresses, type AppChainId } from "./chain";
+import { getHookEvents } from "./logs";
 import type { Charter } from "./useCharter";
 
 type Checkpoint = {
@@ -28,7 +30,7 @@ export type ReplayEpoch = {
  * of the theme (§11.10). Recomputes exactly what `_accrue` does on-chain, just
  * client-side and after the fact, segment by segment between state changes.
  */
-export function useReplay(chainId: 31337, charterId: bigint, charter: Charter | undefined, altBandTicks: number) {
+export function useReplay(chainId: AppChainId, charterId: bigint, charter: Charter | undefined, altBandTicks: number) {
   const hook = addresses[chainId]?.hook as `0x${string}` | undefined;
   const deployBlock = BigInt(addresses[chainId]?.deployBlock ?? 0);
   const client = usePublicClient({ chainId });
@@ -40,8 +42,7 @@ export function useReplay(chainId: 31337, charterId: bigint, charter: Charter | 
     if (!client || !hook) return;
     let cancelled = false;
 
-    client
-      .getContractEvents({ address: hook, abi: leadlineHookAbi, fromBlock: deployBlock, toBlock: "latest" })
+    getHookEvents(client, hook, deployBlock)
       .then(async (logs) => {
         const forCharter = logs.filter((log) => (log.args as { id?: bigint }).id === charterId);
         const positionLogs = forCharter.filter((l) =>

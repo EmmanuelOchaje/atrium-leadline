@@ -5,6 +5,7 @@ import { Nav } from "../../../../components/Nav";
 import { useCharter } from "../../../../lib/useCharter";
 import { useReplay } from "../../../../lib/useReplay";
 import { pctToTicks } from "@leadline/sdk";
+import { CHAIN_ID } from "../../../../lib/chain";
 
 const BAND_OPTIONS = [
   { label: "±1%", pct: 1 },
@@ -14,13 +15,13 @@ const BAND_OPTIONS = [
 
 export default function ReplayPage({ params }: { params: { id: string } }) {
   const charterId = BigInt(params.id);
-  const { charter, isLoading } = useCharter(31337, charterId);
+  const { charter, isLoading } = useCharter(CHAIN_ID, charterId);
   const [pct, setPct] = useState(1);
   const [custom, setCustom] = useState("");
 
   const effectivePct = custom ? Number(custom) || 0 : pct;
   const bandTicks = pctToTicks(effectivePct);
-  const { rescored, loading } = useReplay(31337, charterId, charter, bandTicks);
+  const { rescored, loading } = useReplay(CHAIN_ID, charterId, charter, bandTicks);
 
   const originalBandPct = charter ? (Math.pow(1.0001, charter.bandTicks) - 1) * 100 : 0;
 

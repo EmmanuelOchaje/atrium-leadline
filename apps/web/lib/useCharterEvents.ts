@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { usePublicClient, useWatchContractEvent } from "wagmi";
-import { leadlineHookAbi, addresses } from "@leadline/sdk";
+import { leadlineHookAbi } from "@leadline/sdk";
+import { addresses, type AppChainId } from "./chain";
+import { getHookEvents } from "./logs";
 
 export type CharterEvent = {
   blockNumber: bigint;
@@ -14,7 +16,7 @@ export type CharterEvent = {
  * Historical + live log of a charter's lifecycle events, newest first.
  * Pulls from the deploy block once, then appends new blocks as they land.
  */
-export function useCharterEvents(chainId: 31337, charterId: bigint, limit = 50) {
+export function useCharterEvents(chainId: AppChainId, charterId: bigint, limit = 50) {
   const hook = addresses[chainId]?.hook as `0x${string}` | undefined;
   const deployBlock = BigInt(addresses[chainId]?.deployBlock ?? 0);
   const client = usePublicClient({ chainId });
@@ -24,13 +26,7 @@ export function useCharterEvents(chainId: 31337, charterId: bigint, limit = 50) 
     if (!client || !hook) return;
     let cancelled = false;
 
-    client
-      .getContractEvents({
-        address: hook,
-        abi: leadlineHookAbi,
-        fromBlock: deployBlock,
-        toBlock: "latest",
-      })
+    getHookEvents(client, hook, deployBlock)
       .then((logs) => {
         if (cancelled) return;
         const forThisCharter = logs.filter(

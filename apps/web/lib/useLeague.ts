@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { usePublicClient } from "wagmi";
-import { leadlineHookAbi, addresses } from "@leadline/sdk";
+import { leadlineHookAbi } from "@leadline/sdk";
+import { addresses, type AppChainId } from "./chain";
+import { getHookEvents } from "./logs";
 
 export type LeagueRow = {
   marketMaker: `0x${string}`;
@@ -17,7 +19,7 @@ export type LeagueRow = {
  * scorecard — the Proving Ground league, built from real `EpochClosed` and
  * `HandedOver` events instead of seeded fixtures.
  */
-export function useLeague(chainId: 31337) {
+export function useLeague(chainId: AppChainId) {
   const hook = addresses[chainId]?.hook as `0x${string}` | undefined;
   const deployBlock = BigInt(addresses[chainId]?.deployBlock ?? 0);
   const client = usePublicClient({ chainId });
@@ -29,20 +31,8 @@ export function useLeague(chainId: 31337) {
     let cancelled = false;
 
     Promise.all([
-      client.getContractEvents({
-        address: hook,
-        abi: leadlineHookAbi,
-        eventName: "EpochClosed",
-        fromBlock: deployBlock,
-        toBlock: "latest",
-      }),
-      client.getContractEvents({
-        address: hook,
-        abi: leadlineHookAbi,
-        eventName: "HandedOver",
-        fromBlock: deployBlock,
-        toBlock: "latest",
-      }),
+      getHookEvents(client, hook, deployBlock, "EpochClosed"),
+      getHookEvents(client, hook, deployBlock, "HandedOver"),
     ])
       .then(([epochLogs, handoverLogs]) => {
         if (cancelled) return;

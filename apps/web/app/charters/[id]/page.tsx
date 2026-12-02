@@ -10,6 +10,7 @@ import { useDemoStore, DEMO_ROLES } from "../../../lib/demo";
 import { useDemoActions } from "../../../lib/useDemoActions";
 import { useAutopilot } from "../../../lib/useAutopilot";
 import { Sounder } from "./Sounder";
+import { CHAIN_ID, IS_LOCAL } from "../../../lib/chain";
 
 function fmt(n: bigint, decimals: number): string {
   const whole = n / 10n ** BigInt(decimals);
@@ -128,12 +129,12 @@ function ActionRow({
 export default function ConsolePage({ params }: { params: { id: string } }) {
   const { id } = params;
   const charterId = BigInt(id);
-  const { charter, depth, score, tick, isLoading, error } = useCharter(31337, charterId);
-  const events = useCharterEvents(31337, charterId);
+  const { charter, depth, score, tick, isLoading, error } = useCharter(CHAIN_ID, charterId);
+  const events = useCharterEvents(CHAIN_ID, charterId);
   const { address, isConnected } = useAccount();
   const { demoMode, role, autopilot } = useDemoStore();
   const demoAddress = DEMO_ROLES.find((r) => r.role === role)?.address;
-  const walletActions = useCharterActions(31337, charterId);
+  const walletActions = useCharterActions(CHAIN_ID, charterId);
   const demoActions = useDemoActions(31337, charterId, role);
   const { ping, steer, poke, settle, claim, handover, recall, isPending } = demoMode ? demoActions : walletActions;
   useAutopilot(charterId, charter, tick, demoMode && autopilot);
@@ -152,8 +153,9 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
       <div style={{ background: "#06061A", minHeight: "100vh", padding: 16 }}>
         <Nav />
         <p style={{ color: "#9AAAB8", padding: "0 16px" }}>
-          Couldn&rsquo;t read charter #{id}. Is anvil running with DeployLocal.s.sol broadcast, and is the Console
-          pointed at the right address book?
+          {IS_LOCAL
+            ? <>Couldn&rsquo;t read charter #{id}. Is anvil running with DeployLocal.s.sol broadcast, and is the Console pointed at the right address book?</>
+            : <>Couldn&rsquo;t read charter #{id} from Unichain Sepolia. The public RPC may be busy; refresh in a moment.</>}
         </p>
       </div>
     );
@@ -356,7 +358,7 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
           {!isIssuer && !isMarketMaker && (
             <p style={{ fontSize: 13.5, color: "#9AAAB8", lineHeight: "20px" }}>
               {demoMode
-                ? "This role can&rsquo;t steer, ping, hand over or recall — but anyone can poke a stale charter, settle an epoch, or claim what they&rsquo;re owed."
+                ? "This role can’t steer, ping, hand over or recall — but anyone can poke a stale charter, settle an epoch, or claim what they’re owed."
                 : "Connect the market maker’s or issuer’s wallet to steer, ping, hand over or recall this charter."}
             </p>
           )}
@@ -415,7 +417,7 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
           </div>
         )}
       </Panel>
-      <DemoDrawer epochLength={charter.epochLength} />
+      {IS_LOCAL && <DemoDrawer epochLength={charter.epochLength} />}
     </div>
   );
 }
