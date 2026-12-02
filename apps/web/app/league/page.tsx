@@ -7,13 +7,14 @@ import { Starfield } from "../../components/Starfield";
 import { Coin } from "../../components/Coin";
 import { useLeague } from "../../lib/useLeague";
 import { EASE_OUT } from "../../lib/motion";
+import { CHAIN_ID } from "../../lib/chain";
 
 function shortAddr(a: string): string {
   return `${a.slice(0, 6)}…${a.slice(-4)}`;
 }
 
 export default function LeaguePage() {
-  const { rows, loading } = useLeague(31337);
+  const { rows, loading } = useLeague(CHAIN_ID);
 
   return (
     <div style={{ background: "#06061A", minHeight: "100vh", padding: 16 }}>

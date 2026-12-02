@@ -1,5 +1,6 @@
 import { useReadContract, useReadContracts, useWriteContract } from "wagmi";
-import { leadlineHookAbi, addresses } from "@leadline/sdk";
+import { leadlineHookAbi } from "@leadline/sdk";
+import { addresses, IS_LOCAL, type AppChainId } from "./chain";
 
 /** Mirrors `ILeadline.Charter` (src/interfaces/ILeadline.sol) field-for-field. */
 export type Charter = {
@@ -53,9 +54,9 @@ type UseCharterResult = {
  * Reads a charter's full on-chain state (`getCharter`) plus its live depth,
  * projected score/payout and current pool tick, refetched on every new block.
  */
-export function useCharter(chainId: 31337, charterId: bigint): UseCharterResult {
+export function useCharter(chainId: AppChainId, charterId: bigint): UseCharterResult {
   const hook = addresses[chainId]?.hook as `0x${string}` | undefined;
-  const contract = { address: hook, abi: leadlineHookAbi } as const;
+  const contract = { address: hook, abi: leadlineHookAbi, chainId } as const;
 
   const { data, refetch, isLoading, error } = useReadContracts({
     contracts: hook
@@ -66,7 +67,7 @@ export function useCharter(chainId: 31337, charterId: bigint): UseCharterResult 
           { ...contract, functionName: "currentTick", args: [charterId] },
         ]
       : [],
-    query: { enabled: Boolean(hook), refetchInterval: 3000 },
+    query: { enabled: Boolean(hook), refetchInterval: IS_LOCAL ? 3000 : 10_000 },
   });
 
   const [charter, depth, score, tick] = data ?? [];
@@ -86,7 +87,7 @@ export function useCharter(chainId: 31337, charterId: bigint): UseCharterResult 
  * Every per-charter write: the market maker's liveness actions (steer, ping)
  * and the issuer's custody actions (handover, setUnderstudy, recall).
  */
-export function useCharterActions(chainId: 31337, charterId: bigint) {
+export function useCharterActions(chainId: AppChainId, charterId: bigint) {
   const hook = addresses[chainId]?.hook as `0x${string}` | undefined;
   const { writeContract, isPending, error } = useWriteContract();
 
@@ -138,7 +139,7 @@ export function useCharterActions(chainId: 31337, charterId: bigint) {
   return { ping, steer, poke, settle, claim, handover, setUnderstudy, recall, isPending, error };
 }
 
-export function useEpoch(chainId: 31337, charterId: bigint, epoch: number) {
+export function useEpoch(chainId: AppChainId, charterId: bigint, epoch: number) {
   const hook = addresses[chainId]?.hook as `0x${string}` | undefined;
 
   return useReadContract({

@@ -8,6 +8,7 @@ import { useCreateCharter } from "../../../lib/useCreateCharter";
 import { Nav } from "../../../components/Nav";
 import { useDemoStore } from "../../../lib/demo";
 import { Sounder } from "../[id]/Sounder";
+import { CHAIN_ID } from "../../../lib/chain";
 
 const TICK_SPACING = 60;
 
@@ -27,7 +28,7 @@ export default function NewCharterPage() {
   const router = useRouter();
   const { isConnected } = useAccount();
   const { connect, connectors } = useConnect();
-  const { create, step, charterId, error } = useCreateCharter(31337);
+  const { create, step, charterId, error } = useCreateCharter(CHAIN_ID);
   const { demoMode } = useDemoStore();
 
   const [formData, setFormData] = useState({

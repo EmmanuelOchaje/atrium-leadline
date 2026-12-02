@@ -6,6 +6,7 @@ import { useAccount, useConnect, useDisconnect } from "wagmi";
 import { Logo } from "./Logo";
 import { RoleSwitcher } from "./RoleSwitcher";
 import { useDemoStore } from "../lib/demo";
+import { CHAIN_ID, EXPLORER_URL, IS_LOCAL, addresses } from "../lib/chain";
 
 const LINKS = [
   { href: "/charters/1", label: "Live charter" },
@@ -92,6 +93,18 @@ export function Nav() {
         })}
       </nav>
 
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      {!IS_LOCAL && (
+        <a
+          href={`${EXPLORER_URL}/address/${addresses[1301].hook}`}
+          target="_blank"
+          rel="noreferrer"
+          title="This copy reads the hook deployed on Unichain Sepolia"
+          style={{ fontSize: 13, color: "#9AAAB8", padding: "0 8px" }}
+        >
+          Unichain Sepolia
+        </a>
+      )}
       {demoMode ? (
         <RoleSwitcher />
       ) : isConnected && address ? (
@@ -115,7 +128,7 @@ export function Nav() {
         </button>
       ) : (
         <button
-          onClick={() => connectors[0] && connect({ connector: connectors[0] })}
+          onClick={() => connectors[0] && connect({ connector: connectors[0], chainId: CHAIN_ID })}
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -132,6 +145,7 @@ export function Nav() {
           Connect wallet
         </button>
       )}
+      </div>
     </header>
   );
 }

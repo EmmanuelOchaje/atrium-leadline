@@ -6,6 +6,7 @@ import { Nav } from "../../../../components/Nav";
 import { useCharter } from "../../../../lib/useCharter";
 import { useNotices, type NoticeResult } from "../../../../lib/useNotices";
 import { EASE_OUT } from "../../../../lib/motion";
+import { CHAIN_ID, IS_LOCAL } from "../../../../lib/chain";
 
 const NOTICES = [
   { num: 1, title: "Withdraw the inventory to the market maker", replays: "Movement (2025)", expect: "Reverted NotIssuer — I1 Custody" },
@@ -59,7 +60,7 @@ function Stamp({ result }: { result: NoticeResult }) {
 
 export default function NoticesPage({ params }: { params: { id: string } }) {
   const charterId = BigInt(params.id);
-  const { charter, tick, isLoading } = useCharter(31337, charterId);
+  const { charter, tick, isLoading } = useCharter(CHAIN_ID, charterId);
   const { run, results, running } = useNotices(charterId, charter, tick);
 
   const blockedOrRan = Object.values(results).filter((r) => r.outcome === "blocked" || r.outcome === "ran").length;
@@ -75,6 +76,16 @@ export default function NoticesPage({ params }: { params: { id: string } }) {
             Each notice replays a real exploit or a way to game the score, against charter #{params.id} on the
             live local chain. Run it and see what actually happens — not a mockup.
           </p>
+          {!IS_LOCAL && (
+            <p className="text-muted max-w-2xl">
+              This hosted copy reads Unichain Sepolia, so the attack buttons are off here: they sign with local demo
+              accounts. Run the app locally to fire them, or read the same attacks in{" "}
+              <a className="underline" href="https://github.com/EmmanuelOchaje/atrium-leadline/blob/main/contracts/test/attacks/RedTeam.t.sol">
+                the red-team test suite
+              </a>
+              .
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-rule">
@@ -105,7 +116,7 @@ export default function NoticesPage({ params }: { params: { id: string } }) {
                     type="button"
                     whileTap={{ scale: 0.96 }}
                     onClick={() => run(n.num)}
-                    disabled={!charter || running === n.num || !isLive && result !== undefined}
+                    disabled={!IS_LOCAL || !charter || running === n.num || !isLive && result !== undefined}
                     title={isLive ? "Runs a real transaction against the local chain" : "Points to the automated test instead"}
                     className="h-11 px-5 rounded-full border border-rule text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                     style={{ background: "rgba(255,255,255,0.06)", color: "#FFFFFF" }}

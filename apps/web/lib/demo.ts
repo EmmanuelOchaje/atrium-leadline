@@ -4,6 +4,7 @@ import { create } from "zustand";
 
 export { DEMO_ROLES, demoPrivateKey, type DemoRole } from "@leadline/sdk";
 import type { DemoRole } from "@leadline/sdk";
+import { IS_LOCAL } from "./chain";
 
 type DemoState = {
   /** Demo mode is on by default on the local chain — no wallet pop-ups on stage (§11.7). */
@@ -23,7 +24,7 @@ type DemoState = {
 };
 
 export const useDemoStore = create<DemoState>((set) => ({
-  demoMode: true,
+  demoMode: IS_LOCAL,
   role: "marketMaker",
   autopilot: false,
   drawerOpen: false,
