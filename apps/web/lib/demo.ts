@@ -11,10 +11,15 @@ type DemoState = {
   role: DemoRole;
   autopilot: boolean;
   drawerOpen: boolean;
+  /** Stage mode (key S, §11.7): bigger type, no header, for projectors and recording. */
+  stageMode: boolean;
+  keymapOpen: boolean;
   setRole: (role: DemoRole) => void;
   setDemoMode: (on: boolean) => void;
   toggleAutopilot: () => void;
   setDrawerOpen: (open: boolean) => void;
+  toggleStage: () => void;
+  setKeymapOpen: (open: boolean) => void;
 };
 
 export const useDemoStore = create<DemoState>((set) => ({
@@ -22,8 +27,12 @@ export const useDemoStore = create<DemoState>((set) => ({
   role: "marketMaker",
   autopilot: false,
   drawerOpen: false,
+  stageMode: false,
+  keymapOpen: false,
   setRole: (role) => set({ role }),
   setDemoMode: (on) => set({ demoMode: on }),
   toggleAutopilot: () => set((s) => ({ autopilot: !s.autopilot })),
   setDrawerOpen: (open) => set({ drawerOpen: open }),
+  toggleStage: () => set((s) => ({ stageMode: !s.stageMode })),
+  setKeymapOpen: (open) => set({ keymapOpen: open }),
 }));

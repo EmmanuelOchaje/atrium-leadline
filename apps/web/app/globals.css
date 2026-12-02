@@ -227,3 +227,12 @@ select {
 .composer-page h3 {
   font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
+
+/* Stage mode (key S, §11.7): larger type for projectors and screen recording.
+   zoom scales layout and text together, so nothing reflows into a new shape. */
+html[data-stage="on"] body {
+  zoom: 1.2;
+}
+html[data-stage="on"] svg[aria-label="Depth either side of the current price"] line {
+  stroke-width: 2.5;
+}

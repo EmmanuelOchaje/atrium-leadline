@@ -24,7 +24,10 @@ export function Nav() {
   const { address, isConnected } = useAccount();
   const { connect, connectors } = useConnect();
   const { disconnect } = useDisconnect();
-  const { demoMode } = useDemoStore();
+  const { demoMode, stageMode } = useDemoStore();
+
+  // Stage mode hides the header so the Sounder fills the projector (§11.7).
+  if (stageMode) return null;
 
   return (
     <header
