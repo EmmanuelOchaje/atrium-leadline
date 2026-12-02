@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { usePublicClient, useWatchContractEvent } from "wagmi";
 import { leadlineHookAbi } from "@leadline/sdk";
-import { addresses, type AppChainId } from "./chain";
+import { addresses, IS_LOCAL, type AppChainId } from "./chain";
 import { getHookEvents } from "./logs";
 
 export type CharterEvent = {
@@ -26,20 +26,26 @@ export function useCharterEvents(chainId: AppChainId, charterId: bigint, limit =
     if (!client || !hook) return;
     let cancelled = false;
 
-    getHookEvents(client, hook, deployBlock)
-      .then((logs) => {
-        if (cancelled) return;
-        const forThisCharter = logs.filter(
-          (log) => (log.args as { id?: bigint }).id === charterId
-        );
-        setEvents(toCharterEvents(forThisCharter).slice(-limit).reverse());
-      })
-      .catch(() => {
-        // Local chain not reachable yet; the live watcher below will pick it up once it is.
-      });
+    const load = () =>
+      getHookEvents(client, hook, deployBlock)
+        .then((logs) => {
+          if (cancelled) return;
+          const forThisCharter = logs.filter(
+            (log) => (log.args as { id?: bigint }).id === charterId
+          );
+          setEvents(toCharterEvents(forThisCharter).slice(-limit).reverse());
+        })
+        .catch(() => {
+          // Chain not reachable yet; the live watcher (local) or the next poll (testnet) picks it up.
+        });
+
+    load();
+    // Public testnet RPCs don't keep log filters, so re-read every 30s instead of watching.
+    const timer = IS_LOCAL ? undefined : setInterval(load, 30_000);
 
     return () => {
       cancelled = true;
+      if (timer) clearInterval(timer);
     };
   }, [client, hook, deployBlock, charterId, limit]);
 
@@ -49,24 +55,24 @@ export function useCharterEvents(chainId: AppChainId, charterId: bigint, limit =
     setEvents((prev) => [...toCharterEvents(forThisCharter).reverse(), ...prev].slice(0, limit));
   };
 
-  useWatchContractEvent({ address: hook, abi: leadlineHookAbi, eventName: "Steered", enabled: Boolean(hook), onLogs });
-  useWatchContractEvent({ address: hook, abi: leadlineHookAbi, eventName: "Pinged", enabled: Boolean(hook), onLogs });
-  useWatchContractEvent({ address: hook, abi: leadlineHookAbi, eventName: "Poked", enabled: Boolean(hook), onLogs });
+  useWatchContractEvent({ address: hook, abi: leadlineHookAbi, eventName: "Steered", enabled: IS_LOCAL && Boolean(hook), onLogs });
+  useWatchContractEvent({ address: hook, abi: leadlineHookAbi, eventName: "Pinged", enabled: IS_LOCAL && Boolean(hook), onLogs });
+  useWatchContractEvent({ address: hook, abi: leadlineHookAbi, eventName: "Poked", enabled: IS_LOCAL && Boolean(hook), onLogs });
   useWatchContractEvent({
     address: hook,
     abi: leadlineHookAbi,
     eventName: "HandedOver",
-    enabled: Boolean(hook),
+    enabled: IS_LOCAL && Boolean(hook),
     onLogs,
   });
   useWatchContractEvent({
     address: hook,
     abi: leadlineHookAbi,
     eventName: "EpochClosed",
-    enabled: Boolean(hook),
+    enabled: IS_LOCAL && Boolean(hook),
     onLogs,
   });
-  useWatchContractEvent({ address: hook, abi: leadlineHookAbi, eventName: "Recalled", enabled: Boolean(hook), onLogs });
+  useWatchContractEvent({ address: hook, abi: leadlineHookAbi, eventName: "Recalled", enabled: IS_LOCAL && Boolean(hook), onLogs });
 
   return events;
 }

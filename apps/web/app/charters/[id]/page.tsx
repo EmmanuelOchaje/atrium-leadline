@@ -259,7 +259,7 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
               <span>
                 Time in band{" "}
                 <strong style={{ fontFamily: "var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", fontSize: 20, fontWeight: 500, color: "#FFFFFF" }}>
-                  {charter.secondsInBand}s
+                  {charter.secondsInBand.toString()}s
                 </strong>{" "}
                 of {charter.uptimeBps / 100}% target
               </span>

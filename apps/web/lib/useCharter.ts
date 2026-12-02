@@ -1,6 +1,6 @@
 import { useReadContract, useReadContracts, useWriteContract } from "wagmi";
 import { leadlineHookAbi } from "@leadline/sdk";
-import { addresses, type AppChainId } from "./chain";
+import { addresses, IS_LOCAL, type AppChainId } from "./chain";
 
 /** Mirrors `ILeadline.Charter` (src/interfaces/ILeadline.sol) field-for-field. */
 export type Charter = {
@@ -67,7 +67,7 @@ export function useCharter(chainId: AppChainId, charterId: bigint): UseCharterRe
           { ...contract, functionName: "currentTick", args: [charterId] },
         ]
       : [],
-    query: { enabled: Boolean(hook), refetchInterval: 3000 },
+    query: { enabled: Boolean(hook), refetchInterval: IS_LOCAL ? 3000 : 10_000 },
   });
 
   const [charter, depth, score, tick] = data ?? [];
