@@ -1,9 +1,12 @@
 "use client";
 
+import { motion } from "framer-motion";
+import NumberFlow from "@number-flow/react";
 import { Nav } from "../../components/Nav";
 import { Starfield } from "../../components/Starfield";
 import { Coin } from "../../components/Coin";
 import { useLeague } from "../../lib/useLeague";
+import { EASE_OUT } from "../../lib/motion";
 
 function shortAddr(a: string): string {
   return `${a.slice(0, 6)}…${a.slice(-4)}`;
@@ -58,7 +61,13 @@ export default function LeaguePage() {
         {rows.map((row, i) => {
           const maxScore = Math.max(...row.recentScoresBps, 1);
           return (
-            <li key={row.marketMaker}>
+            <motion.li
+              key={row.marketMaker}
+              layout="position"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, ease: EASE_OUT, delay: Math.min(i, 8) * 0.06 }}
+            >
               <div
                 style={{
                   display: "flex",
@@ -92,11 +101,13 @@ export default function LeaguePage() {
                 </span>
                 <span aria-hidden="true" style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 26 }}>
                   {row.recentScoresBps.map((s, j) => (
-                    <span
+                    <motion.span
                       key={j}
+                      initial={{ height: 2 }}
+                      animate={{ height: Math.max((s / maxScore) * 26, 2) }}
+                      transition={{ duration: 0.5, ease: EASE_OUT, delay: 0.15 + Math.min(i, 8) * 0.06 + j * 0.025 }}
                       style={{
                         width: 4,
-                        height: Math.max((s / maxScore) * 26, 2),
                         borderRadius: 2,
                         background: s >= 7500 ? "#C6F36B" : s >= 4000 ? "#FFC878" : "#FF9B9B",
                       }}
@@ -119,10 +130,10 @@ export default function LeaguePage() {
                   }}
                 >
                   <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#C6F36B" }} />
-                  {(row.avgScoreBps / 100).toFixed(0)}% delivered
+                  <NumberFlow value={Math.round(row.avgScoreBps / 100)} suffix="%" /> delivered
                 </span>
               </div>
-            </li>
+            </motion.li>
           );
         })}
       </ol>

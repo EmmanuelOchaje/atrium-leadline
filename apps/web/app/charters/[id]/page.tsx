@@ -1,6 +1,8 @@
 "use client";
 
 import { useAccount } from "wagmi";
+import { AnimatePresence, motion } from "framer-motion";
+import NumberFlow from "@number-flow/react";
 import { Nav } from "../../../components/Nav";
 import { Starfield } from "../../../components/Starfield";
 import { DemoDrawer } from "../../../components/DemoDrawer";
@@ -10,10 +12,16 @@ import { useDemoStore, DEMO_ROLES } from "../../../lib/demo";
 import { useDemoActions } from "../../../lib/useDemoActions";
 import { useAutopilot } from "../../../lib/useAutopilot";
 import { Sounder } from "./Sounder";
+import { EASE_OUT } from "../../../lib/motion";
 
 function fmt(n: bigint, decimals: number): string {
   const whole = n / 10n ** BigInt(decimals);
   return whole.toLocaleString("en-US");
+}
+
+/** Whole token units as a plain number, for NumberFlow. */
+function whole(n: bigint, decimals: number): number {
+  return Number(n / 10n ** BigInt(decimals));
 }
 
 function shortAddr(a: string): string {
@@ -101,10 +109,13 @@ function ActionRow({
         <span style={{ fontSize: 15, fontWeight: 600, color: "#FFFFFF" }}>{title}</span>
         <span style={{ fontSize: 13, lineHeight: "18px", color: "#9AAAB8" }}>{body}</span>
       </span>
-      <button
+      <motion.button
         type="button"
         onClick={onClick}
         disabled={disabled}
+        whileHover={disabled ? undefined : { scale: 1.03 }}
+        whileTap={disabled ? undefined : { scale: 0.95 }}
+        transition={{ type: "spring", stiffness: 400, damping: 25 }}
         style={{
           flexShrink: 0,
           height: 40,
@@ -120,7 +131,7 @@ function ActionRow({
         }}
       >
         {cta}
-      </button>
+      </motion.button>
     </div>
   );
 }
@@ -195,7 +206,11 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
         <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 24, padding: "40px 40px 32px" }}>
           <div style={{ flex: "1 1 440px", display: "flex", flexDirection: "column", gap: 20 }}>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-              <span
+              <motion.span
+                key={status.label}
+                initial={{ scale: 0.85, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 320, damping: 20 }}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -210,7 +225,7 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
               >
                 <span className="ll-now" style={{ width: 7, height: 7, borderRadius: "50%", background: status.color, boxShadow: `0 0 10px ${status.color}` }} />
                 {status.label}
-              </span>
+              </motion.span>
               <span style={{ fontSize: 13.5, color: "#9AAAB8" }}>
                 Grace {charter.graceSeconds}s · epoch {charter.epochLength}s
               </span>
@@ -236,7 +251,7 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
             <div style={{ display: "flex", flexDirection: "column", gap: 4, marginTop: 6 }}>
               <span style={{ fontSize: 14, color: "#B9CAD6" }}>Proof of Depth, epoch {charter.epochIndex}</span>
               <span style={{ fontWeight: 300, fontSize: "clamp(64px, 8vw, 112px)", lineHeight: 0.9, letterSpacing: "-0.04em", color: "#FFFFFF" }}>
-                {(scoreBps / 100).toFixed(0)}
+                <NumberFlow value={Math.round(scoreBps / 100)} />
                 <span style={{ color: "#7C8CA3", fontSize: "0.5em" }}>%</span>
               </span>
             </div>
@@ -244,20 +259,21 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
               <span>
                 Projected pay{" "}
                 <strong style={{ fontFamily: "var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", fontSize: 20, fontWeight: 500, color: "#FFFFFF" }}>
-                  {fmt(projectedPayout, 6)}
+                  <NumberFlow value={whole(projectedPayout, 6)} locales="en-US" />
                 </strong>{" "}
                 of {fmt(charter.retainerPerEpoch, 6)}
               </span>
               <span>
                 Fees collected{" "}
                 <strong style={{ fontFamily: "var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", fontSize: 20, fontWeight: 500, color: "#FFFFFF" }}>
-                  {fmt(charter.fees0, 18)} / {fmt(charter.fees1, 6)}
+                  <NumberFlow value={whole(charter.fees0, 18)} locales="en-US" /> /{" "}
+                  <NumberFlow value={whole(charter.fees1, 6)} locales="en-US" />
                 </strong>
               </span>
               <span>
                 Time in band{" "}
                 <strong style={{ fontFamily: "var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", fontSize: 20, fontWeight: 500, color: "#FFFFFF" }}>
-                  {charter.secondsInBand}s
+                  <NumberFlow value={Number(charter.secondsInBand)} suffix="s" />
                 </strong>{" "}
                 of {charter.uptimeBps / 100}% target
               </span>
@@ -280,6 +296,8 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
                   height: 8,
                   borderRadius: 3,
                   background: closed ? "#C6F36B" : "rgba(255,255,255,0.12)",
+                  boxShadow: closed ? "0 0 8px rgba(198,243,107,0.45)" : "none",
+                  transition: "background 0.6s ease-out, box-shadow 0.6s ease-out",
                 }}
               />
             ))}
@@ -394,9 +412,14 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
           <p style={{ color: "#9AAAB8", fontSize: 14 }}>No events yet.</p>
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 12, fontSize: 13.5 }}>
+            <AnimatePresence initial={false}>
             {events.map((e) => (
-              <div
+              <motion.div
                 key={`${e.transactionHash}-${e.logIndex}`}
+                layout="position"
+                initial={{ opacity: 0, x: -16 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.3, ease: EASE_OUT }}
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
@@ -410,8 +433,9 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
                 <span style={{ color: "#FFFFFF" }}>{e.eventName}</span>
                 <span style={{ flex: 1 }}>{describeEvent(e.eventName, e.args)}</span>
                 <span style={{ color: "#B7F5D8" }}>{shortAddr(e.transactionHash)}</span>
-              </div>
+              </motion.div>
             ))}
+            </AnimatePresence>
           </div>
         )}
       </Panel>

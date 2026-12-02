@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useDemoStore } from "../lib/demo";
 import { useDemoFlow, type FlowMode } from "../lib/useDemoFlow";
 import { fastForward } from "../lib/anvil";
+import { EASE_OUT } from "../lib/motion";
 
 const FLOWS: { mode: FlowMode; label: string; body: string }[] = [
   { mode: "calm", label: "Calm", body: "Small, roughly balanced swaps." },
@@ -33,10 +35,15 @@ export function DemoDrawer({ epochLength }: { epochLength?: number }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [drawerOpen, setDrawerOpen]);
 
-  if (!demoMode || !drawerOpen) return null;
-
   return (
-    <div
+    <AnimatePresence>
+    {demoMode && drawerOpen && (
+    <motion.div
+      key="demo-drawer"
+      initial={{ x: 340 }}
+      animate={{ x: 0 }}
+      exit={{ x: 340 }}
+      transition={{ duration: 0.2, ease: EASE_OUT }}
       role="dialog"
       aria-label="Demo drawer"
       style={{
@@ -70,11 +77,12 @@ export function DemoDrawer({ epochLength }: { epochLength?: number }) {
       <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <span style={{ fontSize: 12.5, color: "#9AAAB8", textTransform: "uppercase", letterSpacing: "0.04em" }}>Swap flow</span>
         {FLOWS.map((f) => (
-          <button
+          <motion.button
             key={f.mode}
             type="button"
             disabled={isRunning}
             onClick={() => run(f.mode)}
+            whileTap={isRunning ? undefined : { scale: 0.97 }}
             style={{
               display: "flex",
               flexDirection: "column",
@@ -92,7 +100,7 @@ export function DemoDrawer({ epochLength }: { epochLength?: number }) {
           >
             <span style={{ fontSize: 14, fontWeight: 600 }}>{f.label}</span>
             <span style={{ fontSize: 12, color: "#9AAAB8" }}>{f.body}</span>
-          </button>
+          </motion.button>
         ))}
       </section>
 
@@ -113,6 +121,7 @@ export function DemoDrawer({ epochLength }: { epochLength?: number }) {
             border: autopilot ? "1px solid rgba(198,243,107,0.4)" : "1px solid rgba(255,255,255,0.1)",
             color: "#FFFFFF",
             cursor: "pointer",
+            transition: "background 0.25s, border-color 0.25s",
           }}
         >
           <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2 }}>
@@ -121,15 +130,24 @@ export function DemoDrawer({ epochLength }: { epochLength?: number }) {
               {autopilot ? "Steering every few seconds. Toggle off to kill the bot." : "Off — the market maker is dark."}
             </span>
           </span>
-          <span style={{ color: autopilot ? "#C6F36B" : "#9AAAB8", fontWeight: 600 }}>{autopilot ? "On" : "Off"}</span>
+          <motion.span
+            key={autopilot ? "on" : "off"}
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 420, damping: 22 }}
+            style={{ color: autopilot ? "#C6F36B" : "#9AAAB8", fontWeight: 600 }}
+          >
+            {autopilot ? "On" : "Off"}
+          </motion.span>
         </button>
       </section>
 
       <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <span style={{ fontSize: 12.5, color: "#9AAAB8", textTransform: "uppercase", letterSpacing: "0.04em" }}>Time</span>
-        <button
+        <motion.button
           type="button"
           onClick={() => fastForward(epochLength ?? 120)}
+          whileTap={{ scale: 0.97 }}
           style={{
             padding: "10px 14px",
             borderRadius: 14,
@@ -143,12 +161,14 @@ export function DemoDrawer({ epochLength }: { epochLength?: number }) {
           }}
         >
           Fast-forward to epoch end
-        </button>
+        </motion.button>
       </section>
 
       <p style={{ marginTop: "auto", fontSize: 11.5, color: "#6E7E8D" }}>
         Local chain only. Press <strong>D</strong> to toggle this drawer, <strong>?</strong> for the full keyboard map.
       </p>
-    </div>
+    </motion.div>
+    )}
+    </AnimatePresence>
   );
 }

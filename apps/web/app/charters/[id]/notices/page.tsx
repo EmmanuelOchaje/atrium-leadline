@@ -1,8 +1,11 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
+import NumberFlow from "@number-flow/react";
 import { Nav } from "../../../../components/Nav";
 import { useCharter } from "../../../../lib/useCharter";
 import { useNotices, type NoticeResult } from "../../../../lib/useNotices";
+import { EASE_OUT } from "../../../../lib/motion";
 
 const NOTICES = [
   { num: 1, title: "Withdraw the inventory to the market maker", replays: "Movement (2025)", expect: "Reverted NotIssuer — I1 Custody" },
@@ -22,25 +25,34 @@ function fmt(n: bigint): string {
   return (Number(n) / 1e6).toLocaleString("en-US", { maximumFractionDigits: 0 });
 }
 
-function Stamp({ result }: { result?: NoticeResult }) {
-  if (!result) return null;
+function Stamp({ result }: { result: NoticeResult }) {
   const color = result.outcome === "blocked" ? "#2F6E46" : result.outcome === "ran" ? "#1B3B55" : result.outcome === "live-only" ? "#A86B14" : "#A33A2B";
   const label = result.outcome === "blocked" ? "Blocked" : result.outcome === "ran" ? "Ran" : result.outcome === "live-only" ? "Needs a test, not a button" : "Unexpected";
   return (
-    <div className="flex flex-col gap-1.5 mt-2">
-      <span
+    <motion.div
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: "auto", opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={{ duration: 0.18, ease: EASE_OUT }}
+      style={{ overflow: "hidden" }}
+      className="flex flex-col gap-1.5 mt-2"
+    >
+      <motion.span
+        initial={{ scale: 1.6, rotate: -8, opacity: 0 }}
+        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 380, damping: 18, delay: 0.08 }}
         className="inline-flex items-center gap-2 px-2.5 py-1 rounded text-xs font-semibold w-fit"
         style={{ color, background: `${color}1A`, border: `1px solid ${color}55` }}
       >
         {label}
-      </span>
+      </motion.span>
       <p className="text-xs text-muted max-w-sm">{result.message}</p>
       {result.before && result.after && (
         <p className="text-xs text-muted max-w-sm">
           Depth before: {fmt(result.before.below)} / {fmt(result.before.above)} — after: {fmt(result.after.below)} / {fmt(result.after.above)}
         </p>
       )}
-    </div>
+    </motion.div>
   );
 }
 
@@ -66,7 +78,7 @@ export default function NoticesPage({ params }: { params: { id: string } }) {
 
         <div className="flex flex-wrap items-center justify-between gap-4 py-4 border-y border-rule">
           <span>
-            <strong className="text-2xl font-medium">{blockedOrRan}</strong> of {NOTICES.length} notices run, held
+            <strong className="text-2xl font-medium"><NumberFlow value={blockedOrRan} /></strong> of {NOTICES.length} notices run, held
           </span>
           {isLoading && <span className="text-sm text-muted">Loading charter…</span>}
         </div>
@@ -83,18 +95,21 @@ export default function NoticesPage({ params }: { params: { id: string } }) {
                 <div className="flex-[999_1_420px] min-w-0 flex flex-col gap-1.5">
                   <h2 className="text-lg font-semibold">{n.title}</h2>
                   <span className="text-sm text-muted">Replays {n.replays}</span>
-                  <Stamp result={result} />
+                  <AnimatePresence initial={false}>
+                    {result && <Stamp key={`${result.outcome}-${result.message}`} result={result} />}
+                  </AnimatePresence>
                 </div>
                 <div className="flex-[1_1_340px] flex flex-col gap-2 items-start">
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.96 }}
                     onClick={() => run(n.num)}
                     disabled={!charter || running === n.num || !isLive && result !== undefined}
                     title={isLive ? "Runs a real transaction against the local chain" : "Points to the automated test instead"}
                     className="h-11 px-4 rounded-md border border-rule bg-white text-survey text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {running === n.num ? "Running…" : isLive ? "Run attack" : "See the test"}
-                  </button>
+                  </motion.button>
                   <span className="text-xs text-muted">Expect: {n.expect}</span>
                 </div>
               </li>
