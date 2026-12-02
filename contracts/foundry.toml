@@ -19,6 +19,7 @@ optimizer = true
 
 fs_permissions = [
   { access = "write", path = "../packages/sdk/src" },
+  { access = "write", path = "../packages/sdk/test" },
   { access = "read", path = "src" },
   { access = "read-write", path = "script" },
 ]

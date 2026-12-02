@@ -3,7 +3,7 @@
  * Calculates in-band liquidity depth for Leadline charters
  */
 
-import { getTickAtSqrtPrice, getSqrtPriceAtTick } from "./ticks";
+import { getSqrtPriceAtTick } from "./ticks";
 
 const MIN_TICK = -887272;
 const MAX_TICK = 887272;
@@ -92,11 +92,13 @@ export function depthInBand(
 
       if (sqrtAEffective < sqrtB) {
         // amount0Above = getAmount0Delta(sqrtAEffective, sqrtB, L, false)
+        // v4 SqrtPriceMath.getAmount0Delta(roundUp = false):
+        // mulDiv(L << 96, sqrtB - sqrtA, sqrtB) / sqrtA
         const amount0Above = mulDiv(
-          liquidity,
+          liquidity << 96n,
           sqrtB - sqrtAEffective,
-          sqrtAEffective
-        );
+          sqrtB
+        ) / sqrtAEffective;
 
         if (quoteIsCurrency1) {
           // Convert token0 to quote: divide by sqrtPrice twice

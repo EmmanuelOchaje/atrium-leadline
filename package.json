@@ -9,6 +9,7 @@
     "contracts:test": "cd contracts && forge test",
     "contracts:fmt": "cd contracts && forge fmt",
     "contracts:clean": "cd contracts && forge clean",
+    "sdk:test": "pnpm -C packages/sdk test",
     "web:dev": "pnpm -C apps/web dev",
     "web:build": "pnpm -C apps/web build",
     "web:lint": "pnpm -C apps/web lint",
