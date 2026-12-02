@@ -1,19 +1,34 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAccount, useConnect } from "wagmi";
 import { pctToTicks, alignDown, alignUp } from "@leadline/sdk";
 import { useCreateCharter } from "../../../lib/useCreateCharter";
+import { Nav } from "../../../components/Nav";
+import { useDemoStore } from "../../../lib/demo";
+import { Sounder } from "../[id]/Sounder";
 
 const TICK_SPACING = 60;
+
+/** Initial range: the band, widened out to the pool's tick spacing (same maths handleCreate sends). */
+function rangeFor(bandPercent: string) {
+  const bandTicks = Math.abs(pctToTicks(Number(bandPercent) || 0));
+  return { bandTicks, tickLower: alignDown(-bandTicks, TICK_SPACING), tickUpper: alignUp(bandTicks, TICK_SPACING) };
+}
+
+/** A tick offset from the current price, as a signed percentage. */
+function tickPct(ticks: number): string {
+  const pct = (Math.pow(1.0001, ticks) - 1) * 100;
+  return `${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(2)}%`;
+}
 
 export default function NewCharterPage() {
   const router = useRouter();
   const { isConnected } = useAccount();
   const { connect, connectors } = useConnect();
   const { create, step, charterId, error } = useCreateCharter(31337);
+  const { demoMode } = useDemoStore();
 
   const [formData, setFormData] = useState({
     poolId: "TIDE/USDC",
@@ -33,9 +48,7 @@ export default function NewCharterPage() {
   const isBusy = step === "approve0" || step === "approve1" || step === "create";
 
   async function handleCreate() {
-    const bandTicks = Math.abs(pctToTicks(Number(formData.bandPercent)));
-    const tickLower = alignDown(-bandTicks, TICK_SPACING);
-    const tickUpper = alignUp(bandTicks, TICK_SPACING);
+    const { bandTicks, tickLower, tickUpper } = rangeFor(formData.bandPercent);
 
     await create({
       tideAmountHuman: formData.tide,
@@ -64,39 +77,30 @@ export default function NewCharterPage() {
     }
   }, [step, charterId, router]);
 
+  const { bandTicks, tickLower, tickUpper } = rangeFor(formData.bandPercent);
+  // Preview depth: the shaded water is the mandate itself, the target on each side.
+  const target = BigInt(Math.max(Math.round(Number(formData.targetDepth) || 0), 0));
+
   return (
     <div className="composer-page">
-      <header className="border-b border-rule">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center gap-8">
-          <Link href="/" className="text-xl font-semibold text-survey">
-            leadline
-          </Link>
-          <nav aria-label="Main" className="flex gap-6 text-sm flex-grow">
-            <Link href="/charters/1" className="text-muted">
-              Charters
-            </Link>
-            <Link href="/league" className="text-muted">
-              Proving Ground
-            </Link>
-            <Link href="/charters/new" className="text-survey font-semibold">
-              Write a charter
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <Nav />
 
-      <div className="max-w-6xl mx-auto p-6">
-        <h1 className="text-3xl font-semibold mb-8">Write a Charter</h1>
+      <div className="max-w-6xl mx-auto px-6 py-8">
+        <h1 className="text-4xl font-bold mb-2">Write a charter</h1>
+        <p className="text-muted mb-8 max-w-2xl">
+          Set the depth the market maker owes you, how it&rsquo;s paid and who steps in if it goes dark. The pool
+          enforces every term.
+        </p>
 
-        <div className="grid grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
           {/* Form */}
           <div className="space-y-8">
             <section>
-              <h2 className="text-lg font-semibold mb-4">Pool and Inventory</h2>
+              <h2 className="text-lg font-semibold mb-4">Pool and inventory</h2>
               <div className="space-y-4">
                 <div>
                   <label className="text-sm text-muted block mb-2">Pool</label>
-                  <select className="w-full px-4 py-2 border border-rule rounded bg-paper text-survey">
+                  <select className="w-full px-4 py-2.5 border border-rule rounded-xl bg-paper text-survey">
                     <option>TIDE / USDC</option>
                   </select>
                 </div>
@@ -104,7 +108,7 @@ export default function NewCharterPage() {
                   <label className="text-sm text-muted block mb-2">TIDE amount</label>
                   <input
                     type="number"
-                    className="w-full px-4 py-2 border border-rule rounded bg-paper text-survey"
+                    className="w-full px-4 py-2.5 border border-rule rounded-xl bg-paper text-survey"
                     value={formData.tide}
                     onChange={(e) => setFormData({ ...formData, tide: e.target.value })}
                   />
@@ -113,7 +117,7 @@ export default function NewCharterPage() {
                   <label className="text-sm text-muted block mb-2">USDC amount</label>
                   <input
                     type="number"
-                    className="w-full px-4 py-2 border border-rule rounded bg-paper text-survey"
+                    className="w-full px-4 py-2.5 border border-rule rounded-xl bg-paper text-survey"
                     value={formData.usdc}
                     onChange={(e) => setFormData({ ...formData, usdc: e.target.value })}
                   />
@@ -122,7 +126,7 @@ export default function NewCharterPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold mb-4">Depth Terms</h2>
+              <h2 className="text-lg font-semibold mb-4">Depth terms</h2>
               <div className="space-y-4">
                 <div>
                   <label className="text-sm text-muted block mb-2">Band width (±%)</label>
@@ -135,13 +139,13 @@ export default function NewCharterPage() {
                     value={formData.bandPercent}
                     onChange={(e) => setFormData({ ...formData, bandPercent: e.target.value })}
                   />
-                  <div className="text-sm text-muted mt-2">±{formData.bandPercent}% (≈ 198 ticks)</div>
+                  <div className="text-sm text-muted mt-2">±{formData.bandPercent}% (≈ {bandTicks} ticks)</div>
                 </div>
                 <div>
                   <label className="text-sm text-muted block mb-2">Target depth per side (USDC)</label>
                   <input
                     type="number"
-                    className="w-full px-4 py-2 border border-rule rounded bg-paper text-survey"
+                    className="w-full px-4 py-2.5 border border-rule rounded-xl bg-paper text-survey"
                     value={formData.targetDepth}
                     onChange={(e) => setFormData({ ...formData, targetDepth: e.target.value })}
                   />
@@ -150,13 +154,13 @@ export default function NewCharterPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-semibold mb-4">Time Terms</h2>
+              <h2 className="text-lg font-semibold mb-4">Time terms</h2>
               <div className="space-y-4">
                 <div>
                   <label className="text-sm text-muted block mb-2">Epoch length (seconds)</label>
                   <input
                     type="number"
-                    className="w-full px-4 py-2 border border-rule rounded bg-paper text-survey"
+                    className="w-full px-4 py-2.5 border border-rule rounded-xl bg-paper text-survey"
                     value={formData.epochLength}
                     onChange={(e) => setFormData({ ...formData, epochLength: e.target.value })}
                   />
@@ -165,16 +169,25 @@ export default function NewCharterPage() {
                   <label className="text-sm text-muted block mb-2">Number of epochs</label>
                   <input
                     type="number"
-                    className="w-full px-4 py-2 border border-rule rounded bg-paper text-survey"
+                    className="w-full px-4 py-2.5 border border-rule rounded-xl bg-paper text-survey"
                     value={formData.numEpochs}
                     onChange={(e) => setFormData({ ...formData, numEpochs: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm text-muted block mb-2">Heartbeat grace (seconds)</label>
+                  <input
+                    type="number"
+                    className="w-full px-4 py-2.5 border border-rule rounded-xl bg-paper text-survey"
+                    value={formData.graceSeconds}
+                    onChange={(e) => setFormData({ ...formData, graceSeconds: e.target.value })}
                   />
                 </div>
                 <div>
                   <label className="text-sm text-muted block mb-2">Uptime target (%)</label>
                   <input
                     type="number"
-                    className="w-full px-4 py-2 border border-rule rounded bg-paper text-survey"
+                    className="w-full px-4 py-2.5 border border-rule rounded-xl bg-paper text-survey"
                     value={formData.uptimeTarget}
                     onChange={(e) => setFormData({ ...formData, uptimeTarget: e.target.value })}
                   />
@@ -189,12 +202,12 @@ export default function NewCharterPage() {
                   <label className="text-sm text-muted block mb-2">Retainer per epoch (USDC)</label>
                   <input
                     type="number"
-                    className="w-full px-4 py-2 border border-rule rounded bg-paper text-survey"
+                    className="w-full px-4 py-2.5 border border-rule rounded-xl bg-paper text-survey"
                     value={formData.retainer}
                     onChange={(e) => setFormData({ ...formData, retainer: e.target.value })}
                   />
                 </div>
-                <div className="bg-shoal p-4 rounded text-sm">
+                <div className="bg-shoal p-4 rounded-xl text-sm">
                   <p>Escrow <strong className="number">{(Number(formData.retainer) * Number(formData.numEpochs)).toLocaleString()} USDC</strong> for {formData.numEpochs} epochs.</p>
                   <p className="text-muted mt-2">The market maker earns up to {formData.retainer} USDC per epoch, in proportion to depth delivered.</p>
                 </div>
@@ -209,7 +222,7 @@ export default function NewCharterPage() {
                   <input
                     type="text"
                     placeholder="0x..."
-                    className="w-full px-4 py-2 border border-rule rounded bg-paper text-survey"
+                    className="w-full px-4 py-2.5 border border-rule rounded-xl bg-paper text-survey"
                     value={formData.marketMaker}
                     onChange={(e) => setFormData({ ...formData, marketMaker: e.target.value })}
                   />
@@ -219,7 +232,7 @@ export default function NewCharterPage() {
                   <input
                     type="text"
                     placeholder="0x..."
-                    className="w-full px-4 py-2 border border-rule rounded bg-paper text-survey"
+                    className="w-full px-4 py-2.5 border border-rule rounded-xl bg-paper text-survey"
                     value={formData.understudy}
                     onChange={(e) => setFormData({ ...formData, understudy: e.target.value })}
                   />
@@ -227,9 +240,15 @@ export default function NewCharterPage() {
               </div>
             </section>
 
+            {demoMode && (
+              <p className="text-sm text-muted">
+                Each pool holds one charter, and the local demo pool already holds charter #1, so creating one
+                here reverts with <code>PoolAlreadyChartered</code>. On a fresh pool it goes through.
+              </p>
+            )}
             {!isConnected ? (
               <button
-                className="w-full px-6 py-3 bg-survey text-paper rounded hover:bg-magenta transition font-semibold"
+                className="w-full px-6 py-3 bg-survey text-paper rounded-full font-semibold"
                 onClick={() => connectors[0] && connect({ connector: connectors[0] })}
               >
                 Connect wallet to create
@@ -238,12 +257,12 @@ export default function NewCharterPage() {
               <button
                 disabled={isBusy || !formData.marketMaker}
                 onClick={handleCreate}
-                className="w-full px-6 py-3 bg-survey text-paper rounded hover:bg-magenta transition font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-full px-6 py-3 bg-survey text-paper rounded-full font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {step === "approve0" && "Approving TIDE…"}
                 {step === "approve1" && "Approving USDC…"}
                 {step === "create" && "Creating charter…"}
-                {(step === "idle" || step === "error") && "Create Charter"}
+                {(step === "idle" || step === "error") && "Create charter"}
               </button>
             )}
             {error && (
@@ -251,21 +270,40 @@ export default function NewCharterPage() {
             )}
           </div>
 
-          {/* Preview */}
-          <div className="sticky top-6 h-fit">
+          {/* Preview: the same Sounder the console uses, drawn from this form's terms */}
+          <div className="lg:sticky lg:top-6 h-fit">
             <h2 className="text-lg font-semibold mb-4">Preview</h2>
-            <div className="border border-rule p-6 rounded bg-shoal">
-              <div className="aspect-square bg-paper rounded flex items-center justify-center text-muted mb-4">
-                [Live Sounder preview will render here]
-              </div>
+            <div className="border border-rule p-5 rounded-3xl bg-paper">
+              <Sounder
+                tick={0}
+                tickLower={tickLower}
+                tickUpper={tickUpper}
+                bandTicks={bandTicks}
+                below={target}
+                above={target}
+                target={target}
+                priceText="Current price"
+              />
+              <p className="text-xs text-muted mt-3 mb-5">
+                Shaded water is the target depth the market maker must keep on each side, inside the dashed
+                band. On the live charter it fills with what is actually delivered.
+              </p>
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted">Initial range</span>
-                  <span className="number">0.0952 – 0.1008</span>
+                  <span className="number">
+                    {tickPct(tickLower)} to {tickPct(tickUpper)} of the price
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted">Band</span>
-                  <span className="number">±{formData.bandPercent}%</span>
+                  <span className="number">
+                    ±{formData.bandPercent}% ({bandTicks} ticks)
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted">Target depth per side</span>
+                  <span className="number">{Number(formData.targetDepth || 0).toLocaleString("en-US")} USDC</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted">Total term</span>
@@ -273,7 +311,7 @@ export default function NewCharterPage() {
                 </div>
                 <div className="flex justify-between pt-3 border-t border-rule">
                   <span className="text-muted">Total escrow</span>
-                  <span className="number text-magenta">{(Number(formData.retainer) * Number(formData.numEpochs)).toLocaleString()} USDC</span>
+                  <span className="number text-magenta font-semibold">{(Number(formData.retainer) * Number(formData.numEpochs)).toLocaleString("en-US")} USDC</span>
                 </div>
               </div>
             </div>

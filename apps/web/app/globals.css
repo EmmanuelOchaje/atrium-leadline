@@ -36,56 +36,61 @@
   --space-2xl: 48px;
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+/* Element defaults live in the base layer. Unlayered rules beat every Tailwind
+   utility (utilities sit in @layer utilities), so an unlayered `* { padding: 0 }`
+   silently wiped out p-6, px-4, mb-8 and the rest across the site. */
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 
-html {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-body {
-  background: var(--ink);
-  color: var(--text);
-  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-size: var(--size-base);
-  line-height: 1.5;
-  font-variant-numeric: tabular-nums;
-  overflow-x: hidden;
-}
+  body {
+    background: var(--ink);
+    color: var(--text);
+    font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: var(--size-base);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    overflow-x: hidden;
+  }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  letter-spacing: -0.03em;
-}
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: -0.03em;
+  }
 
-a {
-  color: var(--mint);
-  text-decoration: none;
-  transition: color 0.2s;
-}
+  a {
+    color: var(--mint);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
 
-a:hover {
-  color: var(--white);
-}
+  a:hover {
+    color: var(--white);
+  }
 
-button,
-select {
-  font-family: inherit;
-  cursor: pointer;
-}
+  button,
+  select {
+    font-family: inherit;
+    cursor: pointer;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--lime);
-  outline-offset: 3px;
+  :focus-visible {
+    outline: 2px solid var(--lime);
+    outline-offset: 3px;
+  }
 }
 
 .number,
@@ -185,47 +190,50 @@ select {
   }
 }
 
-/* The charter composer is the one light-themed page (a form, not a hero) —
-   scoped so it doesn't leak the dark theme's tokens into it or vice versa. */
+/* Form pages (charter composer, Notices to Mariners) use Tailwind utility
+   classes; these map their token names onto the site's dark theme so they
+   match every other page and the shared Nav stays readable. */
 .composer-page {
-  background: #f6f8f7;
-  color: #1b3b55;
+  background: var(--ink);
+  color: var(--text);
   min-height: 100vh;
+  padding: 16px;
+  color-scheme: dark;
+  accent-color: var(--lime);
 }
 .composer-page .bg-paper {
-  background: #f6f8f7;
+  background: rgba(255, 255, 255, 0.04);
 }
 .composer-page .bg-survey {
-  background: #1b3b55;
+  background: var(--lime);
 }
 .composer-page .text-survey {
-  color: #1b3b55;
+  color: var(--white);
 }
+.composer-page .bg-survey.text-paper,
 .composer-page .text-paper {
-  color: #f6f8f7;
-}
-.composer-page .bg-magenta {
-  background: #b0287c;
+  color: var(--lime-ink);
 }
 .composer-page .text-magenta {
-  color: #b0287c;
+  color: var(--lime);
 }
 .composer-page .bg-shoal {
-  background: #d3e6ef;
+  background: rgba(198, 243, 107, 0.07);
 }
 .composer-page .border-rule {
-  border-color: #c8d5dd;
+  border-color: var(--rule);
 }
 .composer-page .text-muted {
-  color: #5b6e7d;
+  color: var(--muted);
 }
 .composer-page .text-rust {
-  color: #a33a2b;
+  color: var(--rust);
 }
 .composer-page h1,
 .composer-page h2,
 .composer-page h3 {
   font-family: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--white);
 }
 
 /* Stage mode (key S, §11.7): larger type for projectors and screen recording.

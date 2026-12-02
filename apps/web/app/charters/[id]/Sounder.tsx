@@ -29,6 +29,7 @@ export function Sounder({
   below,
   above,
   target,
+  priceText,
 }: {
   tick: number | undefined;
   tickLower: number;
@@ -37,6 +38,8 @@ export function Sounder({
   below: bigint;
   above: bigint;
   target: bigint;
+  /** Overrides the price caption, e.g. in the composer preview where there is no live price yet. */
+  priceText?: string;
 }) {
   if (tick === undefined) {
     return (
@@ -138,7 +141,7 @@ export function Sounder({
           style={{ filter: `drop-shadow(0 0 6px ${inBand ? "rgba(198,243,107,1)" : "rgba(255,155,155,1)"})`, transition: "stroke 0.3s" }}
         />
         <text x={0} y={352} fill="#FFFFFF" fontSize={14} fontWeight={600} fontFamily="Inter, sans-serif" textAnchor="middle">
-          Price ≈ {priceLabel}
+          {priceText ?? `Price ≈ ${priceLabel}`}
         </text>
       </motion.g>
     </svg>

@@ -26,7 +26,8 @@ function fmt(n: bigint): string {
 }
 
 function Stamp({ result }: { result: NoticeResult }) {
-  const color = result.outcome === "blocked" ? "#2F6E46" : result.outcome === "ran" ? "#1B3B55" : result.outcome === "live-only" ? "#A86B14" : "#A33A2B";
+  // Dark-theme status colours: blocked = lime, ran = mint, needs-a-test = amber, unexpected = rust.
+  const color = result.outcome === "blocked" ? "#C6F36B" : result.outcome === "ran" ? "#8FF0C4" : result.outcome === "live-only" ? "#FFC878" : "#FF9B9B";
   const label = result.outcome === "blocked" ? "Blocked" : result.outcome === "ran" ? "Ran" : result.outcome === "live-only" ? "Needs a test, not a button" : "Unexpected";
   return (
     <motion.div
@@ -89,7 +90,7 @@ export default function NoticesPage({ params }: { params: { id: string } }) {
             const isLive = n.num <= 9;
             return (
               <li key={n.num} className="flex flex-wrap gap-6 py-5 border-b border-rule items-start">
-                <span className="w-12 text-3xl" style={{ color: "#3F7FAF" }} aria-hidden="true">
+                <span className="w-12 text-3xl" style={{ color: "#9B8CFF" }} aria-hidden="true">
                   {String(n.num).padStart(2, "0")}
                 </span>
                 <div className="flex-[999_1_420px] min-w-0 flex flex-col gap-1.5">
@@ -106,7 +107,8 @@ export default function NoticesPage({ params }: { params: { id: string } }) {
                     onClick={() => run(n.num)}
                     disabled={!charter || running === n.num || !isLive && result !== undefined}
                     title={isLive ? "Runs a real transaction against the local chain" : "Points to the automated test instead"}
-                    className="h-11 px-4 rounded-md border border-rule bg-white text-survey text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="h-11 px-5 rounded-full border border-rule text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                    style={{ background: "rgba(255,255,255,0.06)", color: "#FFFFFF" }}
                   >
                     {running === n.num ? "Running…" : isLive ? "Run attack" : "See the test"}
                   </motion.button>

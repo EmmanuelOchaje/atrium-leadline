@@ -56,9 +56,10 @@ export default function ReplayPage({ params }: { params: { id: string } }) {
               }}
               className="h-9 px-4 rounded-full border text-sm font-semibold"
               style={{
-                borderColor: "var(--rule)",
-                background: !custom && pct === o.pct ? "var(--survey)" : "white",
-                color: !custom && pct === o.pct ? "white" : "var(--survey)",
+                borderColor: !custom && pct === o.pct ? "var(--lime)" : "var(--rule)",
+                background: !custom && pct === o.pct ? "var(--lime)" : "transparent",
+                color: !custom && pct === o.pct ? "var(--lime-ink)" : "var(--white)",
+                transition: "background 0.2s, color 0.2s, border-color 0.2s",
               }}
             >
               {o.label}
@@ -73,7 +74,7 @@ export default function ReplayPage({ params }: { params: { id: string } }) {
             value={custom}
             onChange={(e) => setCustom(e.target.value)}
             className="h-9 w-28 px-3 rounded-full border text-sm"
-            style={{ borderColor: "var(--rule)" }}
+            style={{ borderColor: "var(--rule)", background: "rgba(255,255,255,0.04)", color: "var(--white)" }}
           />
         </div>
 
@@ -90,14 +91,14 @@ export default function ReplayPage({ params }: { params: { id: string } }) {
                   <div className="flex items-center gap-2">
                     <span className="w-16 text-xs text-muted">Actual</span>
                     <div className="flex-1 h-3 rounded-full bg-shoal overflow-hidden">
-                      <div className="h-full rounded-full" style={{ width: `${e.actualScoreBps / 100}%`, background: "var(--contour)" }} />
+                      <div className="h-full rounded-full" style={{ width: `${e.actualScoreBps / 100}%`, background: "var(--violet)", transition: "width 0.5s ease-out" }} />
                     </div>
                     <span className="w-12 text-xs text-right tabular-nums">{(e.actualScoreBps / 100).toFixed(0)}%</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="w-16 text-xs text-muted">±{effectivePct}%</span>
                     <div className="flex-1 h-3 rounded-full bg-shoal overflow-hidden">
-                      <div className="h-full rounded-full" style={{ width: `${e.rescoredBps / 100}%`, background: "var(--magenta)" }} />
+                      <div className="h-full rounded-full" style={{ width: `${e.rescoredBps / 100}%`, background: "var(--lime)", transition: "width 0.5s ease-out" }} />
                     </div>
                     <span className="w-12 text-xs text-right tabular-nums">{(e.rescoredBps / 100).toFixed(0)}%</span>
                   </div>
