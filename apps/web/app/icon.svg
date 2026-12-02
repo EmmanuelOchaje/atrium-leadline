@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <!-- Logo.tsx uses a conic gradient (#2E8B6A → #B7F5D8 → #1F5E4C → #8FF0C4); SVG has none, so a
+         diagonal sweep of the same greens plus the same top-left highlight stands in for it. -->
+    <linearGradient id="sweep" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#1F5E4C"/>
+      <stop offset="0.35" stop-color="#2E8B6A"/>
+      <stop offset="0.7" stop-color="#8FF0C4"/>
+      <stop offset="1" stop-color="#B7F5D8"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="0.32" cy="0.28" r="0.45">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="32" fill="url(#sweep)"/>
+  <circle cx="32" cy="32" r="32" fill="url(#shine)"/>
+  <circle cx="32" cy="32" r="30.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="3"/>
+  <!-- lead weight: same shape as Logo.tsx (viewBox 0 0 16 18), scaled to 42% of the width -->
+  <g transform="translate(18.6 16.9) scale(1.68)" fill="#FFFFFF">
+    <rect x="7" y="0" width="2" height="10"/>
+    <path d="M4 10h8l2 7H2z"/>
+  </g>
+</svg>
