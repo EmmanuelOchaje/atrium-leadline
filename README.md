@@ -7,7 +7,7 @@ mandate the pool enforces. The market maker can steer the issuer's liquidity but
 it; the hook measures the depth actually delivered ("Proof of Depth") and the market maker
 is paid only for the share of the target met.
 
-Built for the Uniswap Hook Incubator, cohort 11. See [BUILD.md](./BUILD.md) for the full
+See [BUILD.md](./BUILD.md) for the full
 specification and day-by-day build plan this repo follows, and [SECURITY.md](./SECURITY.md)
 for the invariant-by-invariant security review.
 
@@ -217,6 +217,3 @@ per charter, so leftover inventory between steers sits idle.
 
 MIT
 
----
-
-*Built for the [Uniswap Hook Incubator](https://www.uniswapfoundation.org/), cohort 11.*

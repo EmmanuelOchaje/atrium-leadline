@@ -74,7 +74,7 @@ export default function LandingPage() {
             }}
           >
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#C6F36B", boxShadow: "0 0 10px #C6F36B" }} />
-            A Uniswap v4 hook, built for UHI11
+            A Uniswap v4 hook
           </span>
           <h1
             style={{
@@ -360,10 +360,9 @@ export default function LandingPage() {
           <span style={{ fontFamily: "var(--font-geist-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif", fontWeight: 700, fontSize: 18, letterSpacing: "-0.03em", color: "#EEF4F1" }}>
             leadline
           </span>
-          , built for the Uniswap Hook Incubator, cohort 11
         </span>
         <span style={{ display: "flex", flexWrap: "wrap", gap: 20 }}>
-          <a href="https://github.com">Source code</a>
+          <a href="https://github.com/EmmanuelOchaje/atrium-leadline">Source code</a>
           <Link href="/charters/1/notices">Notices to Mariners</Link>
         </span>
       </footer>
