@@ -30,8 +30,10 @@ export function useCharterEvents(chainId: AppChainId, charterId: bigint, limit =
       getHookEvents(client, hook, deployBlock)
         .then((logs) => {
           if (cancelled) return;
+          // DepthUpdated fires on every swap (200 of them after the wash-trade notice)
+          // and would bury the lifecycle events; the live watchers skip it too.
           const forThisCharter = logs.filter(
-            (log) => (log.args as { id?: bigint }).id === charterId
+            (log) => (log.args as { id?: bigint }).id === charterId && log.eventName !== "DepthUpdated"
           );
           setEvents(toCharterEvents(forThisCharter).slice(-limit).reverse());
         })

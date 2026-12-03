@@ -7,6 +7,8 @@ import { useCharter } from "../../../../lib/useCharter";
 import { useNotices, type NoticeResult } from "../../../../lib/useNotices";
 import { EASE_OUT } from "../../../../lib/motion";
 import { CHAIN_ID, IS_LOCAL } from "../../../../lib/chain";
+import { useAutopilot } from "../../../../lib/useAutopilot";
+import { useDemoStore } from "../../../../lib/demo";
 
 const NOTICES = [
   { num: 1, title: "Withdraw the inventory to the market maker", replays: "Movement (2025)", expect: "Reverted NotIssuer — I1 Custody" },
@@ -62,6 +64,10 @@ export default function NoticesPage({ params }: { params: { id: string } }) {
   const charterId = BigInt(params.id);
   const { charter, tick, isLoading } = useCharter(CHAIN_ID, charterId);
   const { run, results, running } = useNotices(charterId, charter, tick);
+  // Keep the market maker's bot running here too: Notice 8 needs a live heartbeat,
+  // and the charter shouldn't go stale while you're on this page.
+  const { demoMode, autopilot } = useDemoStore();
+  useAutopilot(charterId, charter, tick, demoMode && autopilot);
 
   const blockedOrRan = Object.values(results).filter((r) => r.outcome === "blocked" || r.outcome === "ran").length;
 

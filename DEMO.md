@@ -17,7 +17,7 @@ anvil --block-time 1
 # then give the Proving Ground some history.
 cd contracts
 forge script script/DeployLocal.s.sol --rpc-url http://127.0.0.1:8545 --broadcast
-forge script script/SeedLeague.s.sol --rpc-url http://127.0.0.1:8545 --broadcast --slow -g 400
+bash script/seed-league.sh   # about a minute; closes 12 real epochs across 3 charters
 
 # Terminal 3: the web app, at http://localhost:3000
 pnpm -C packages/sdk build
