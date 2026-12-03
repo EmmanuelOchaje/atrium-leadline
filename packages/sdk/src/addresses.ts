@@ -12,6 +12,6 @@ export const addresses = {
   "tickSpacing": 60,
   "poolId": "0x4ed2fe075a697402192a67f6bf44e3f186fba6e098f1fa7c02ed522097e13d20",
   "charterId": 1,
-  "deployBlock": 6
+  "deployBlock": 3
 }
 } as const;
