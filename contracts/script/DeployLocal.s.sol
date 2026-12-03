@@ -38,20 +38,25 @@ contract DeployLocal is Script {
 
         address issuer = deployer;
         address marketMaker = vm.addr(
-            vm.envOr("MM_PRIVATE_KEY", uint256(0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690))
+            vm.envOr("LOCAL_MM_PRIVATE_KEY", uint256(0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690))
         );
         address understudy = vm.addr(
             vm.envOr(
-                "UNDERSTUDY_PRIVATE_KEY", uint256(0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365)
+                "LOCAL_UNDERSTUDY_PRIVATE_KEY",
+                uint256(0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365)
             )
         );
         address swapper = vm.addr(
-            vm.envOr("SWAPPER_PRIVATE_KEY", uint256(0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007))
+            vm.envOr(
+                "LOCAL_SWAPPER_PRIVATE_KEY", uint256(0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007)
+            )
         );
         // "Anyone" in the web Console's role switcher: anvil's account #4, which has no role
         // in the charter, for exercising the permissionless poke/settle/claim paths.
         address anyone = vm.addr(
-            vm.envOr("ANYONE_PRIVATE_KEY", uint256(0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926))
+            vm.envOr(
+                "LOCAL_ANYONE_PRIVATE_KEY", uint256(0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926)
+            )
         );
 
         vm.startBroadcast(deployerKey);
@@ -110,7 +115,9 @@ contract DeployLocal is Script {
 
         vm.stopBroadcast();
         vm.startBroadcast(
-            vm.envOr("SWAPPER_PRIVATE_KEY", uint256(0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007))
+            vm.envOr(
+                "LOCAL_SWAPPER_PRIVATE_KEY", uint256(0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007)
+            )
         );
         token0.approve(address(swapRouter), type(uint256).max);
         token1.approve(address(swapRouter), type(uint256).max);
