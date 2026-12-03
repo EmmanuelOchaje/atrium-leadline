@@ -11,6 +11,7 @@ import { useCharterEvents } from "../../../lib/useCharterEvents";
 import { useDemoStore, DEMO_ROLES } from "../../../lib/demo";
 import { useDemoActions } from "../../../lib/useDemoActions";
 import { useAutopilot } from "../../../lib/useAutopilot";
+import { decodeRevert } from "../../../lib/errors";
 import { Sounder } from "./Sounder";
 import { EASE_OUT } from "../../../lib/motion";
 import { CHAIN_ID, IS_LOCAL } from "../../../lib/chain";
@@ -148,6 +149,9 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
   const walletActions = useCharterActions(CHAIN_ID, charterId);
   const demoActions = useDemoActions(31337, charterId, role);
   const { ping, steer, poke, settle, claim, handover, recall, isPending } = demoMode ? demoActions : walletActions;
+  const actionError = demoMode ? null : walletActions.error;
+  const actionHash = demoMode ? undefined : walletActions.txHash;
+  const actionConfirmed = demoMode ? false : walletActions.confirmed;
   useAutopilot(charterId, charter, tick, demoMode && autopilot);
 
   if (isLoading) {
@@ -404,6 +408,17 @@ export default function ConsolePage({ params }: { params: { id: string } }) {
               onClick={() => claim(charter.retainerToken)}
               disabled={isPending}
             />
+            {actionError ? (
+              <p role="alert" style={{ fontSize: 13, color: "#FFB4A8", lineHeight: "19px", margin: 0 }}>
+                {decodeRevert(actionError).message}
+              </p>
+            ) : isPending ? (
+              <p style={{ fontSize: 13, color: "#9AAAB8", margin: 0 }}>
+                {actionHash ? "Waiting for the transaction to confirm…" : "Confirm in your wallet…"}
+              </p>
+            ) : actionConfirmed ? (
+              <p style={{ fontSize: 13, color: "#9FE8B0", margin: 0 }}>Confirmed on-chain.</p>
+            ) : null}
           </div>
         </aside>
       </section>

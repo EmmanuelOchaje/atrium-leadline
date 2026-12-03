@@ -1,4 +1,4 @@
-import { useReadContract, useReadContracts, useWriteContract } from "wagmi";
+import { useReadContract, useReadContracts, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { leadlineHookAbi } from "@leadline/sdk";
 import { addresses, IS_LOCAL, type AppChainId } from "./chain";
 
@@ -89,7 +89,11 @@ export function useCharter(chainId: AppChainId, charterId: bigint): UseCharterRe
  */
 export function useCharterActions(chainId: AppChainId, charterId: bigint) {
   const hook = addresses[chainId]?.hook as `0x${string}` | undefined;
-  const { writeContract, isPending, error } = useWriteContract();
+  const { writeContract: rawWrite, isPending: isSigning, error, data: txHash } = useWriteContract();
+  const receipt = useWaitForTransactionReceipt({ hash: txHash, chainId });
+  const isPending = isSigning || (Boolean(txHash) && receipt.isLoading);
+  // Always target the app chain, so the wallet is asked to switch rather than failing silently.
+  const writeContract = (req: Parameters<typeof rawWrite>[0]) => rawWrite({ ...req, chainId } as Parameters<typeof rawWrite>[0]);
 
   function ping() {
     if (!hook) return;
@@ -136,7 +140,7 @@ export function useCharterActions(chainId: AppChainId, charterId: bigint) {
     writeContract({ address: hook, abi: leadlineHookAbi, functionName: "recall", args: [charterId] });
   }
 
-  return { ping, steer, poke, settle, claim, handover, setUnderstudy, recall, isPending, error };
+  return { ping, steer, poke, settle, claim, handover, setUnderstudy, recall, isPending, error, txHash, confirmed: receipt.isSuccess };
 }
 
 export function useEpoch(chainId: AppChainId, charterId: bigint, epoch: number) {
