@@ -18,11 +18,9 @@ import {MockERC20} from "../test/utils/MockERC20.sol";
 /// different delivery records (good, mediocre with one missed heartbeat, poor). Run after
 /// DeployLocal; reads its addresses from `script/addresses.local.json`.
 ///
-/// forge script script/SeedLeague.s.sol --rpc-url http://127.0.0.1:8545 --broadcast --slow -g 400
-///
-/// `-g 400` (gas-estimate-multiplier) and `--slow` matter: several of this script's
-/// transactions are swaps/settles right after a `vm.warp`, and forge's default gas
-/// estimate against anvil undershoots badly for them, failing with a bare `OutOfGas`.
+/// Don't run this directly: run `bash script/seed-league.sh`, which runs this script and then
+/// plays out each charter's delivery history with real anvil time jumps. `vm.warp` only moves
+/// time inside forge's simulation, never on the live chain, so warped settles closed nothing.
 contract SeedLeague is Script {
     uint160 constant SQRT_PRICE_1_1 = 79228162514264337593543950336;
     int24 constant TICK_SPACING = 60;
@@ -162,33 +160,8 @@ contract SeedLeague is Script {
         );
         vm.stopBroadcast();
 
-        if (goodDelivery) {
-            // Re-steer to the same range each epoch — an ordinary, attentive heartbeat.
-            for (uint256 i = 0; i < 2; i++) {
-                vm.warp(block.timestamp + 110);
-                vm.startBroadcast(mmKey);
-                hook.steer(id, -180, 180);
-                vm.stopBroadcast();
-            }
-        } else if (missHeartbeat) {
-            // One epoch delivered, then the heartbeat goes stale and gets poked —
-            // the "handed over" reputation hit the league tracks.
-            vm.warp(block.timestamp + 110);
-            vm.startBroadcast(mmKey);
-            hook.steer(id, -180, 180);
-            vm.stopBroadcast();
-
-            vm.warp(block.timestamp + 50);
-            vm.startBroadcast(deployerKey);
-            hook.poke(id);
-            vm.stopBroadcast();
-        }
-        // else: never steers again after creation — the "went dark from day one" record.
-
-        vm.warp(block.timestamp + 250);
-        vm.startBroadcast(deployerKey);
-        hook.settle(id, 32);
-        vm.stopBroadcast();
+        // Delivery history (steers, a missed heartbeat, settles) needs real time to pass on
+        // anvil, which vm.warp can't do in a broadcast. script/seed-league.sh does that part.
 
         console2.log(string.concat(label, " charter id:"), id);
     }

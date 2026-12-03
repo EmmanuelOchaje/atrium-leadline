@@ -100,8 +100,8 @@ anvil --block-time 1
 cd contracts
 forge script script/DeployLocal.s.sol --rpc-url http://127.0.0.1:8545 --broadcast
 
-# optional: seed the Proving Ground with 3 more charters and history
-forge script script/SeedLeague.s.sol --rpc-url http://127.0.0.1:8545 --broadcast --slow -g 400
+# optional: seed the Proving Ground with 3 more charters and real closed epochs (~1 min)
+bash script/seed-league.sh
 
 # Terminal 3
 pnpm -C packages/sdk build
@@ -154,7 +154,7 @@ This README describes the actual state of the repo, not the target state in BUIL
 **Built:** the full core loop (create/steer/ping/poke/handover/settle/claim/recall),
 liveness and fallback, the invariant-fuzz handler, the red-team suite, the web Console with
 a live Sounder chart, demo mode (role switcher, drawer, autopilot, stage mode), live Notices to
-Mariners, Proving Ground (reads real `EpochClosed`/`HandedOver` events; `SeedLeague.s.sol`
+Mariners, Proving Ground (reads real `EpochClosed`/`HandedOver` events; `script/seed-league.sh`
 gives it history), Replay (re-scores closed epochs with a different band from the charter's
 own event history), the charter composer, and all three CLI bots.
 
