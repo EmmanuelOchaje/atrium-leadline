@@ -120,11 +120,12 @@ contract DeployLocal is Script {
         // Decimals (and so which of token0/token1 is USDC) depend on deploy-time address
         // sort order, not on mint order — read them back instead of assuming.
         bool usdcIsToken0 = token0.decimals() == 6;
-        // Deposited a few % over the 25,000 target per side so the charter opens cleanly
-        // in band: DepthMath rounds down conservatively, so sizing this to exactly the
-        // target leaves it 1 wei short — in band on paper, out of band on-chain.
-        uint256 amount0 = usdcIsToken0 ? 26_250e6 : 1_050e18;
-        uint256 amount1 = usdcIsToken0 ? 1_050e18 : 26_250e6;
+        // Deposited 60% over the 25,000 target per side. Ordinary swaps shift inventory
+        // from one side of the price to the other, and the weaker side sets the score:
+        // with only a few % of headroom, one calm flow pushed a side under target and the
+        // Console showed a diligent market maker scoring 14%.
+        uint256 amount0 = usdcIsToken0 ? 40_000e6 : 1_050e18;
+        uint256 amount1 = usdcIsToken0 ? 1_050e18 : 40_000e6;
         // DepthMath always expresses depth/target in the *quote* token's own decimals.
         // Quote = USDC, so target depth and retainer are both in USDC's 6 decimals.
         ILeadline.CharterParams memory params = ILeadline.CharterParams({

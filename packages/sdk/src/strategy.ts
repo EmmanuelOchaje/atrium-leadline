@@ -25,26 +25,31 @@ export type StrategyAction =
   | { action: "wait" };
 
 /**
- * Re-centre when the price has left the middle 50% of the range, or when
- * either side's depth has fallen below 110% of target. Otherwise ping once
- * heartbeat age passes 60% of the grace period, so a healthy charter never
- * goes stale.
+ * Re-centre when the price has left the middle 50% of the range. Otherwise
+ * ping once heartbeat age passes 60% of the grace period, so a healthy
+ * charter never goes stale.
+ *
+ * Low depth alone is not a reason to steer: re-centring can't add inventory,
+ * and after the price moves the inventory is lopsided, so each re-centre
+ * redeploys only the smaller side. Steering on every tick while depth sat
+ * under target (which it does whenever the deposit is close to the target)
+ * ratcheted the position's liquidity down to nothing.
  */
 export function decide(state: CharterState): StrategyAction {
-  const { tick, tickLower, tickUpper, tickSpacing, minWidth, maxWidth, targetDepth, below, above, lastHeartbeat, graceSeconds, now } = state;
+  const { tick, tickLower, tickUpper, tickSpacing, minWidth, maxWidth, lastHeartbeat, graceSeconds, now } = state;
 
   const width = tickUpper - tickLower;
   const quarter = width / 4;
   const inMiddleHalf = tick >= tickLower + quarter && tick <= tickUpper - quarter;
-  const threshold = (targetDepth * 110n) / 100n;
-  const depthLow = below < threshold || above < threshold;
 
-  if (!inMiddleHalf || depthLow) {
+  if (!inMiddleHalf) {
     const clampedWidth = Math.min(maxWidth, Math.max(minWidth, width));
     const half = clampedWidth / 2;
     const newLower = alignDown(tick - half, tickSpacing);
     const newUpper = alignUp(tick + half, tickSpacing);
-    return { action: "steer", tickLower: newLower, tickUpper: newUpper };
+    if (newLower !== tickLower || newUpper !== tickUpper) {
+      return { action: "steer", tickLower: newLower, tickUpper: newUpper };
+    }
   }
 
   const heartbeatAge = now - lastHeartbeat;
