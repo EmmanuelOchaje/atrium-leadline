@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePublicClient, useWatchContractEvent } from "wagmi";
 import { leadlineHookAbi } from "@leadline/sdk";
 import { addresses, IS_LOCAL, type AppChainId } from "./chain";
@@ -51,11 +51,17 @@ export function useCharterEvents(chainId: AppChainId, charterId: bigint, limit =
     };
   }, [client, hook, deployBlock, charterId, limit]);
 
-  const onLogs = (logs: readonly any[]) => {
-    const forThisCharter = logs.filter((log) => (log.args as { id?: bigint }).id === charterId);
-    if (forThisCharter.length === 0) return;
-    setEvents((prev) => [...toCharterEvents(forThisCharter).reverse(), ...prev].slice(0, limit));
-  };
+  // Stable on purpose: wagmi re-creates the log filter whenever onLogs changes.
+  // As a fresh function per render (every 3s charter refetch), the filter was
+  // torn down before its first 4s poll, so live events never reached the log.
+  const onLogs = useCallback(
+    (logs: readonly any[]) => {
+      const forThisCharter = logs.filter((log) => (log.args as { id?: bigint }).id === charterId);
+      if (forThisCharter.length === 0) return;
+      setEvents((prev) => [...toCharterEvents(forThisCharter).reverse(), ...prev].slice(0, limit));
+    },
+    [charterId, limit]
+  );
 
   useWatchContractEvent({ address: hook, abi: leadlineHookAbi, eventName: "Steered", enabled: IS_LOCAL && Boolean(hook), onLogs });
   useWatchContractEvent({ address: hook, abi: leadlineHookAbi, eventName: "Pinged", enabled: IS_LOCAL && Boolean(hook), onLogs });
